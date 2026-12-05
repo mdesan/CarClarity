@@ -67,7 +67,7 @@ async function requestRepairCosts(car, problems) {
 }
 
 // Estimates start only after the buyer clicks Confirm issues.
-function showRepairCosts(vehicle, userIssues, issuesConfirmed) {
+function showRepairCosts(vehicle, userIssues, issuesConfirmed, retry = false) {
   const car = {
     year: vehicle.year,
     make: vehicle.make,
@@ -76,7 +76,7 @@ function showRepairCosts(vehicle, userIssues, issuesConfirmed) {
   };
   const observations = userIssues.map((issue) => issue.name);
   const key = JSON.stringify([vehicle.listingUrl, car, observations, issuesConfirmed]);
-  if (activeRepair?.key === key) return;
+  if (activeRepair?.key === key && !retry) return;
   resetRepairCosts();
   const request = { key };
   activeRepair = request;

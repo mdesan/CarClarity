@@ -50,6 +50,22 @@
         <button id="editVehicle" type="button">Edit vehicle</button>
       </div>
       <p id="verificationStatus" role="status"></p>
+      <div id="quickReportActions" hidden>
+        <div class="panel-actions">
+          <button id="quickReportButton" type="button">One-click Clarity Report</button>
+          <span class="caution-tooltip">
+            <button type="button" class="caution-icon" aria-label="Quick report accuracy" aria-describedby="quickReportDisclaimer">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3 22 21H2Z"></path>
+                <path d="M12 9v5"></path>
+                <circle cx="12" cy="17.5" r=".8" fill="currentColor" stroke="none"></circle>
+              </svg>
+            </button>
+            <span id="quickReportDisclaimer" role="tooltip">Quick reports use automatically detected details. Listings can be incomplete or inaccurate, so review the vehicle information before relying on the report.</span>
+          </span>
+        </div>
+        <p id="quickReportStatus" role="status"></p>
+      </div>
     </form>
 
     <p id="reportPending" hidden>Confirm vehicle details to continue.</p>
@@ -168,8 +184,17 @@
           </details>
         </div>
       </section>
-      <section class="review-card">
-        <h2>Clarity report</h2>
+      <section id="clarityReportCard" class="review-card">
+        <h2>Clarity report <span id="quickReportWarning" class="caution-tooltip" hidden>
+          <button type="button" class="caution-icon" aria-label="Quick report accuracy" aria-describedby="reportAccuracyDisclaimer">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3 22 21H2Z"></path>
+              <path d="M12 9v5"></path>
+              <circle cx="12" cy="17.5" r=".8" fill="currentColor" stroke="none"></circle>
+            </svg>
+          </button>
+          <span id="reportAccuracyDisclaimer" role="tooltip">Quick reports use automatically detected details. Listings can be incomplete or inaccurate, so review the vehicle information before relying on the report.</span>
+        </span></h2>
         <ul id="clarityChecklist">
           <li>Vehicle details <strong id="clarityVehicleStatus"></strong></li>
           <li>Observations <strong id="clarityIssuesStatus"></strong></li>
@@ -177,6 +202,7 @@
         <p id="clarityReportStatus" role="status"></p>
         <button id="generateReport" class="confirm-action" type="button" hidden>Generate report</button>
         <p id="clarityReportText" role="status"></p>
+        <button id="retryReport" type="button" hidden>Try again</button>
       </section>
       <section class="review-card">
         <h2>Similar listings</h2>
@@ -245,6 +271,7 @@
     <script src="repair-costs.js"></script>
     <script src="clarity-report.js"></script>
     <script src="right-click-panel.js"></script>
+    <script src="quick-report.js"></script>
     <script src="panel.js"></script>
   </body>
 </html>

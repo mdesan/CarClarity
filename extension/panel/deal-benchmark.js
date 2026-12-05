@@ -19,6 +19,7 @@ const dealWarnings = document.getElementById("dealWarnings");
 let marketIndexRequest;
 let dealRequest = 0;
 let activeDealKey = null;
+let activeDealPromise = null;
 // Read by the Clarity report: { zone: 0 below, 1 within, 2 above, 3 well above, lowConfidence }.
 let currentDealSummary = null;
 
@@ -145,10 +146,15 @@ function resetDealBenchmark() {
   dealBenchmarkRows.replaceChildren();
 }
 
-async function showDealBenchmark(vehicle) {
+function showDealBenchmark(vehicle) {
   const dealKey = JSON.stringify([vehicle.tabId, vehicle.listingUrl, vehicle.year, vehicle.make,
     vehicle.model, vehicle.askingPriceUsd, vehicle.mileageMiles, vehicle.sellerSpecs?.titleStatus]);
-  if (activeDealKey === dealKey) return;
+  if (activeDealKey === dealKey) return activeDealPromise;
+  activeDealPromise = loadDealBenchmark(vehicle, dealKey);
+  return activeDealPromise;
+}
+
+async function loadDealBenchmark(vehicle, dealKey) {
   resetDealBenchmark();
   activeDealKey = dealKey;
   const request = dealRequest;

@@ -1,5 +1,6 @@
 // Clarity report: a short summary built only from what the other sections already found.
 const clarityReportText = document.getElementById("clarityReportText");
+const retryReport = document.getElementById("retryReport");
 const dealPhrases = [
   "which is lower than similar cars",
   "which is about the same as similar cars",
@@ -18,6 +19,7 @@ let activeReport = null;
 function resetClarityReport() {
   activeReport = null;
   clarityReportText.textContent = "";
+  retryReport.hidden = true;
 }
 
 // "Air conditioning leak" reads better mid-sentence as "air conditioning leak"; "A/C leak" stays as is.
@@ -48,14 +50,20 @@ function showClarityReport(vehicle, userIssues) {
   const request = { key };
   activeReport = request;
   clarityReportText.textContent = "Putting your report together…";
-  buildClarityReport(request, vehicle, observations);
+  buildClarityReport(request, vehicle, observations).catch(() => {
+    if (activeReport !== request) return;
+    clarityReportText.textContent = "Some report details couldn’t load. Please try again.";
+    retryReport.hidden = false;
+  });
 }
 
 async function buildClarityReport(request, vehicle, observations) {
   // Waits for the repair estimates, which also wait for the Vehicle issues result.
   const result = await currentRepairResult();
-  if (activeReport !== request || !result) return;
+  if (activeReport !== request) return;
+  if (!result) throw new Error("Repair results unavailable");
   const { concerns, estimates } = result;
+  retryReport.hidden = concerns !== null && estimates !== null;
   const sentences = [];
 
   const car = [vehicle.year, displayMake(vehicle.make), vehicle.model].join(" ");

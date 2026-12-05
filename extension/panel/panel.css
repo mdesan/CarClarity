@@ -86,7 +86,7 @@ body {
   font-size: 1rem;
 }
 
-#vehicleForm > h2,
+#vehicleForm .review-card-header h2,
 #reportSections .review-card-header h2 {
   font-size: 1.25rem;
 }
@@ -170,6 +170,57 @@ body {
 
 #clarityChecklist strong:not(.confirmation-complete) {
   color: light-dark(#775600, #f5cf62);
+}
+
+.caution-tooltip {
+  display: inline-block;
+  vertical-align: middle;
+  align-self: center;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+#quickReportActions .panel-actions,
+#clarityReportCard h2 {
+  position: relative;
+}
+
+.caution-tooltip[hidden] {
+  display: none;
+}
+
+.review-card .caution-icon[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: light-dark(#775600, #f5cf62);
+  cursor: help;
+}
+
+.caution-tooltip [role="tooltip"] {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  box-sizing: border-box;
+  width: min(250px, 100%);
+  padding: 10px;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.caution-tooltip:hover [role="tooltip"],
+.caution-tooltip:focus-within [role="tooltip"] {
+  display: block;
 }
 
 #researchFuelEconomy select + div:not(:empty) {
@@ -353,6 +404,10 @@ body {
 
 .panel-actions > button {
   margin: 0;
+}
+
+.panel-actions[hidden] {
+  display: none;
 }
 
 .review-card button.remove-issue {

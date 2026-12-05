@@ -147,7 +147,7 @@ async function requestIssues(car, description) {
   return (await response.json()).issues;
 }
 
-function showListingIssues(vehicle) {
+function showListingIssues(vehicle, retry = false) {
   const description = (vehicle.sellerDescription || "").trim().slice(0, maxDescriptionLength);
   const car = {
     year: vehicle.year,
@@ -158,7 +158,7 @@ function showListingIssues(vehicle) {
   };
   const key = JSON.stringify([vehicle.listingUrl, car, description]);
   // The panel refreshes on every confirmation change. Only a different car or listing needs new work.
-  if (activeIssues?.key === key) return;
+  if (activeIssues?.key === key && !(retry && activeIssues.failed)) return;
   resetListingIssues();
   const request = { key };
   activeIssues = request;
@@ -198,6 +198,7 @@ async function loadSellerIssues(request, car, description, titleProblem) {
     return concerns;
   } catch (error) {
     if (activeIssues !== request) return [];
+    request.failed = true;
     setLookupStatus("gemini", error.name === "TimeoutError" ? "Timed out" : "Could not analyze the listing");
     listingIssuesStatus.textContent = "We couldn’t analyze the seller’s description right now. Try again in a moment.";
     return null;

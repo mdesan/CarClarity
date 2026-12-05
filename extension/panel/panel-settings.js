@@ -41,7 +41,22 @@ debugMode.addEventListener("change", () => {
   localStorage.setItem(debugModeKey, String(debugMode.checked));
 });
 
-for (const card of document.querySelectorAll("#reportSections > .review-card")) {
+function setCardCollapsed(card, collapsed) {
+  card.classList.toggle("review-card-minimized", collapsed);
+  const button = card.querySelector(".review-card-toggle");
+  const title = card.querySelector("h2").firstChild.textContent.trim();
+  button.textContent = collapsed ? "+" : "−";
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", (collapsed ? "Expand " : "Minimize ") + title);
+}
+
+function setVehicleDetailsQuickMode(enabled) {
+  const card = document.getElementById("vehicleForm");
+  card.querySelector(".review-card-toggle").hidden = !enabled;
+  setCardCollapsed(card, enabled);
+}
+
+for (const card of document.querySelectorAll("#vehicleForm, #reportSections > .review-card")) {
   const title = card.querySelector(":scope > h2");
   if (!title) continue;
 
@@ -50,19 +65,12 @@ for (const card of document.querySelectorAll("#reportSections > .review-card")) 
   const button = document.createElement("button");
   button.type = "button";
   button.className = "review-card-toggle";
-  const sectionName = title.textContent;
-
-  function updateToggle(collapsed) {
-    button.textContent = collapsed ? "+" : "−";
-    button.setAttribute("aria-expanded", String(!collapsed));
-    button.setAttribute("aria-label", (collapsed ? "Expand " : "Minimize ") + sectionName);
-  }
-
   title.before(header);
   header.append(title, button);
-  card.classList.add("review-card-minimized");
-  updateToggle(true);
+  const isVehicleDetails = card.id === "vehicleForm";
+  button.hidden = isVehicleDetails;
+  setCardCollapsed(card, !isVehicleDetails);
   button.addEventListener("click", () => {
-    updateToggle(card.classList.toggle("review-card-minimized"));
+    setCardCollapsed(card, !card.classList.contains("review-card-minimized"));
   });
 }
