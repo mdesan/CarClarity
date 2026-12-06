@@ -31,6 +31,7 @@ function showUnavailableElements(section, messages = []) {
 
 function updateDebugVisibility() {
   debugSections.hidden = !debugMode.checked || document.getElementById("formatted").hidden;
+  if (typeof updateSavedDebugVisibility === "function") updateSavedDebugVisibility();
 }
 
 debugMode.checked = localStorage.getItem(debugModeKey) === "true";
@@ -41,28 +42,43 @@ debugMode.addEventListener("change", () => {
   localStorage.setItem(debugModeKey, String(debugMode.checked));
 });
 
-for (const card of document.querySelectorAll("#reportSections > .review-card")) {
-  const title = card.querySelector(":scope > h2");
-  if (!title) continue;
+function setCardCollapsed(card, collapsed) {
+  card.classList.toggle("review-card-minimized", collapsed);
+  const button = card.querySelector(".review-card-toggle");
+  const title = card.querySelector("h2").firstChild.textContent.trim();
+  button.textContent = collapsed ? "+" : "−";
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", (collapsed ? "Expand " : "Minimize ") + title);
+}
 
-  const header = document.createElement("div");
-  header.className = "review-card-header";
+function setVehicleDetailsQuickMode(enabled) {
+  const card = document.getElementById("vehicleForm");
+  card.querySelector(".review-card-toggle").hidden = !enabled;
+  setCardCollapsed(card, enabled);
+}
+
+function setupReportCard(card, collapsed, showToggle = true) {
+  let header = card.querySelector(":scope > .review-card-header");
+  const title = header?.querySelector("h2") || card.querySelector(":scope > h2");
+  if (!title) return;
+  if (!header) {
+    header = document.createElement("div");
+    header.className = "review-card-header";
+    title.before(header);
+    header.append(title);
+  }
   const button = document.createElement("button");
   button.type = "button";
   button.className = "review-card-toggle";
-  const sectionName = title.textContent;
-
-  function updateToggle(collapsed) {
-    button.textContent = collapsed ? "+" : "−";
-    button.setAttribute("aria-expanded", String(!collapsed));
-    button.setAttribute("aria-label", (collapsed ? "Expand " : "Minimize ") + sectionName);
-  }
-
-  title.before(header);
-  header.append(title, button);
-  card.classList.add("review-card-minimized");
-  updateToggle(true);
+  header.append(button);
+  button.hidden = !showToggle;
+  setCardCollapsed(card, collapsed);
   button.addEventListener("click", () => {
-    updateToggle(card.classList.toggle("review-card-minimized"));
+    setCardCollapsed(card, !card.classList.contains("review-card-minimized"));
   });
+}
+
+for (const card of document.querySelectorAll("#vehicleForm, #reportSections > .review-card")) {
+  const isVehicleDetails = card.id === "vehicleForm";
+  setupReportCard(card, !isVehicleDetails, !isVehicleDetails);
 }

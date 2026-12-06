@@ -6,24 +6,58 @@ body {
   padding-left: 20px;
 }
 
-#debugSections {
+#debugSections,
+.saved-report-debug {
   margin: 8px 0;
   padding: 8px 10px;
-  border: 1px solid GrayText;
-  border-radius: 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
 }
 
 .listing-panel {
+  --panel-background: light-dark(#f7f7f8, #111111);
+  --panel-surface: light-dark(#ffffff, #18181b);
+  --panel-border: light-dark(#d7d7dc, #47474e);
+  --panel-control-border: light-dark(#8b8b95, #707079);
+  --panel-muted: light-dark(#60606b, #b0b0ba);
+  --panel-hover: light-dark(#ededf0, #252529);
   margin: 16px;
-  font: 14px system-ui, sans-serif;
+  font: 14px/1.5 system-ui, sans-serif;
   color-scheme: light dark;
-  background: Canvas;
+  background: var(--panel-background);
   color: CanvasText;
 }
 
 .listing-panel h1 {
   margin: 0;
   font-size: 1.4rem;
+  letter-spacing: -0.035em;
+  font-weight: 750;
+}
+
+.listing-panel h2,
+.listing-panel h3 {
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+
+.listing-panel h3 {
+  font-size: 1rem;
+}
+
+.listing-panel a {
+  color: inherit;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--panel-muted);
+}
+
+.listing-panel a:hover {
+  text-decoration-color: currentColor;
+}
+
+.listing-panel :is(button, input, select, summary, a):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
 }
 
 .listing-panel.unsupported-popup {
@@ -43,6 +77,180 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.panel-tools,
+.panel-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-tools > button,
+#savedReportsHome {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: CanvasText;
+  font: inherit;
+  cursor: pointer;
+}
+
+#savedReportsHome[hidden] {
+  display: none;
+}
+
+.saved-timestamp {
+  display: block;
+  margin-top: 6px;
+}
+
+.saved-timestamp,
+.saved-report-metadata {
+  color: var(--panel-muted);
+  font-size: 0.85rem;
+}
+
+#bookmarkReport.is-saved svg {
+  fill: white;
+  stroke: white;
+}
+
+#bookmarkReport.is-saved {
+  background: light-dark(#333, transparent);
+}
+
+#bookmarkReport:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.settings-menu > button {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--panel-control-border);
+  border-radius: 8px;
+  background: var(--panel-surface);
+  color: CanvasText;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#saveReportStatus:empty {
+  display: none;
+}
+
+#saveReportStatus.error {
+  color: light-dark(#a52222, #ffaaaa);
+}
+
+.saved-report-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.review-card .saved-report-title[type="button"] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-report-title:hover {
+  text-decoration: underline;
+}
+
+#savedReportsPanel h2,
+#cachedReportHome h2 {
+  font-size: 1.25rem;
+}
+
+.review-card .saved-report-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.review-card .saved-report-choice input {
+  width: auto;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.saved-report-actions {
+  align-items: center;
+}
+
+.vehicle-listing-link {
+  margin: 14px 0 0;
+}
+
+.vehicle-listing-link:has(a[hidden]) {
+  display: none;
+}
+
+.saved-comparison-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+}
+
+.saved-comparison-scroll table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.saved-comparison-scroll th,
+.saved-comparison-scroll td {
+  border: 1px solid var(--panel-border);
+  padding: 10px;
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+}
+
+.saved-comparison-scroll thead {
+  background: var(--panel-hover);
+}
+
+.saved-comparison-scroll th:first-child {
+  width: 28%;
+}
+
+.saved-comparison-scroll td details {
+  margin: 0;
+}
+
+.saved-comparison-scroll td details p {
+  margin: 8px 0 0;
+}
+
+.saved-comparison-scroll summary {
+  cursor: pointer;
+}
+
+.saved-section-text {
+  white-space: pre-line;
+}
+
+#savedReportViewer {
+  margin-top: 12px;
 }
 
 .panel-settings {
@@ -53,40 +261,50 @@ body {
 .panel-settings summary {
   list-style: none;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 8px;
   font-size: 1.25rem;
   cursor: pointer;
 }
 
+.panel-tools > button:not(:disabled):hover,
+#savedReportsHome:hover,
+.panel-settings > summary:hover {
+  background: var(--panel-hover);
+}
+
 .settings-menu {
   position: absolute;
-  z-index: 1;
+  z-index: 5;
   right: 0;
   width: 180px;
   padding: 12px;
-  border: 1px solid GrayText;
-  border-radius: 8px;
-  background: Canvas;
+  border: 1px solid var(--panel-border);
+  border-radius: 10px;
+  background: var(--panel-surface);
+  box-shadow: 0 8px 24px #00000026;
 }
 
 .settings-menu p {
   margin: 6px 0 0;
   font-size: 0.85rem;
+  color: var(--panel-muted);
 }
 
 .review-card {
   margin: 12px 0;
-  padding: 14px;
-  border: 1px solid GrayText;
-  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-surface);
 }
 
 .review-card h2 {
   margin: 0 0 8px;
   font-size: 1rem;
+  font-weight: 700;
 }
 
-#vehicleForm > h2,
+#vehicleForm .review-card-header h2,
 #reportSections .review-card-header h2 {
   font-size: 1.25rem;
 }
@@ -106,8 +324,8 @@ body {
 
 .review-card .review-card-toggle[type="button"] {
   flex: 0 0 auto;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   margin: 0;
   padding: 0;
   cursor: pointer;
@@ -120,7 +338,7 @@ body {
 .vehicle-preview {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  gap: 7px 14px;
   margin: 0;
 }
 
@@ -137,10 +355,10 @@ body {
   margin: 0;
 }
 
-#researchExtraSpecs small,
-#researchFuelEconomy small {
+:is(#researchExtraSpecs, .snapshot-researchExtraSpecs) small,
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) small {
   display: block;
-  color: GrayText;
+  color: var(--panel-muted);
 }
 
 .overview-specs {
@@ -148,11 +366,11 @@ body {
   line-height: 1.45;
 }
 
-#researchFuelEconomy {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) {
   margin: 12px 0;
 }
 
-#researchFuelEconomy h3 {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) h3 {
   margin: 0 0 4px;
   font-size: 1em;
 }
@@ -172,67 +390,121 @@ body {
   color: light-dark(#775600, #f5cf62);
 }
 
-#researchFuelEconomy select + div:not(:empty) {
+.caution-tooltip {
+  display: inline-block;
+  vertical-align: middle;
+  align-self: center;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+#quickReportActions .panel-actions,
+#clarityReportCard h2,
+#dealAnalysis h2,
+#savedReportViewer h2,
+#cachedReportHome h2 {
+  position: relative;
+}
+
+.caution-tooltip[hidden] {
+  display: none;
+}
+
+.review-card .caution-icon[type="button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: light-dark(#775600, #f5cf62);
+  cursor: help;
+}
+
+.caution-tooltip [role="tooltip"] {
+  display: none;
+  position: absolute;
+  z-index: 2;
+  top: 100%;
+  right: 0;
+  box-sizing: border-box;
+  width: min(250px, 100%);
+  padding: 10px;
+  border: 1px solid var(--panel-control-border);
+  border-radius: 8px;
+  background: var(--panel-surface);
+  color: CanvasText;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.caution-tooltip:hover [role="tooltip"],
+.caution-tooltip:focus-within [role="tooltip"] {
+  display: block;
+}
+
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) select + div:not(:empty) {
   margin-top: 8px;
 }
 
-#researchFuelEconomy select {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) select {
   width: 100%;
   margin-top: 6px;
   font: inherit;
 }
 
-#researchSpecGuide,
-#researchSourcesDetails {
+:is(#researchSpecGuide, .snapshot-researchSpecGuide),
+:is(#researchSourcesDetails, .snapshot-researchSourcesDetails) {
   margin-top: 8px;
 }
 
-#researchExtraSpecs:not(:empty) {
+:is(#researchExtraSpecs, .snapshot-researchExtraSpecs):not(:empty) {
   margin-top: 8px;
 }
 
-#researchStatus:empty {
+:is(#researchStatus, .snapshot-researchStatus):empty {
   display: none;
 }
 
-#dealBenchmarkStatus:empty {
+:is(#dealBenchmarkStatus, .snapshot-dealBenchmarkStatus):empty {
   display: none;
 }
 
-#showDealRating {
+:is(#showDealRating, .snapshot-showDealRating) {
   margin-bottom: 12px;
 }
 
-#researchRecallsSection {
+:is(#researchRecallsSection, .snapshot-researchRecallsSection) {
   margin: 10px 0;
   padding: 10px 12px;
-  border: 1px solid GrayText;
+  border: 1px solid var(--panel-border);
   border-radius: 8px;
 }
 
-#researchRecallsSummary {
+:is(#researchRecallsSummary, .snapshot-researchRecallsSummary) {
   cursor: pointer;
   font-weight: 600;
 }
 
-#researchComplaintsSection {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) {
   margin: 14px 0 10px;
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, CanvasText 22%, Canvas);
   font-size: 0.9em;
 }
 
-#researchComplaintsSection h3 {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) h3 {
   margin: 0;
   font-size: 1em;
 }
 
-#researchComplaintsSection p,
-#researchComplaintsSection ul {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) p,
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) ul {
   margin: 6px 0 0;
 }
 
-#researchComplaintsSection ul {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) ul {
   padding-inline-start: 18px;
 }
 
@@ -241,25 +513,42 @@ body {
   text-align: center;
 }
 
-#dealCaution {
+.deal-credits {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+  color: var(--panel-muted);
+}
+
+.deal-credits a {
+  color: inherit;
+}
+
+:is(#dealCaution, .snapshot-dealCaution) {
   margin-top: 8px;
 }
 
-#dealDetails {
+:is(#dealDetails, .snapshot-dealDetails) {
   margin-top: 12px;
 }
 
-#dealDetails summary {
+:is(#dealDetails, .snapshot-dealDetails) summary {
   cursor: pointer;
 }
 
-#dealBenchmarkRows {
+:is(#dealDetails, .snapshot-dealDetails):not([open]) > :is(#dealComparisonContent, .snapshot-dealComparisonContent) {
+  display: none;
+}
+
+:is(#dealBenchmarkRows, .snapshot-dealBenchmarkRows) {
   margin-top: 8px;
   grid-template-columns: minmax(0, 1fr) max-content;
   gap: 6px 12px;
 }
 
-#dealBenchmarkRows dd {
+:is(#dealBenchmarkRows, .snapshot-dealBenchmarkRows) dd {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -276,15 +565,14 @@ body {
 .deal-arc {
   fill: none;
   stroke-width: 14;
-  stroke-dasharray: 25 75;
 }
 
-.deal-arc-below { stroke: #80868b; }
-.deal-arc-within { stroke: #30834b; stroke-dashoffset: -25; }
-.deal-arc-above { stroke: #bd891f; stroke-dashoffset: -50; }
-.deal-arc-high { stroke: #c34848; stroke-dashoffset: -75; }
+.deal-arc-below { stroke: #80868b; stroke-dasharray: 10 90; }
+.deal-arc-good { stroke: #30834b; stroke-dasharray: 35 65; stroke-dashoffset: -10; }
+.deal-arc-fair { stroke: #bd891f; stroke-dasharray: 30 70; stroke-dashoffset: -45; }
+.deal-arc-high { stroke: #c34848; stroke-dasharray: 25 75; stroke-dashoffset: -75; }
 
-#dealNeedle {
+:is(#dealNeedle, .snapshot-dealNeedle) {
   stroke: CanvasText;
   stroke-width: 3;
   stroke-linecap: round;
@@ -314,34 +602,53 @@ body {
   box-sizing: border-box;
   width: 100%;
   margin-top: 4px;
-  padding: 7px 9px;
+  min-height: 36px;
+  padding: 8px 10px;
   font: inherit;
-  border: 1px solid GrayText;
-  border-radius: 6px;
+  border: 1px solid var(--panel-control-border);
+  border-radius: 8px;
+  background: var(--panel-background);
+  color: CanvasText;
 }
 
 .review-card ::placeholder {
-  color: GrayText;
+  color: var(--panel-muted);
 }
 
-.review-card button {
+.review-card button,
+.saved-report-controls button {
   margin-top: 12px;
-  padding: 7px 12px;
-  border: 1px solid CanvasText;
-  border-radius: 6px;
-  background: Canvas;
+  padding: 8px 12px;
+  border: 1px solid var(--panel-control-border);
+  border-radius: 8px;
+  background: var(--panel-surface);
   color: CanvasText;
   font: inherit;
   font-weight: 600;
+  cursor: pointer;
 }
 
-.review-card button:disabled {
+.review-card button:not(:disabled):not(.confirm-action):not(.caution-icon):not(.saved-report-title):hover,
+.saved-report-controls button:not(:disabled):hover,
+.settings-menu > button:hover {
+  background: var(--panel-hover);
+  border-color: CanvasText;
+}
+
+.review-card button:disabled,
+.saved-report-controls button:disabled {
   opacity: 0.65;
+  cursor: not-allowed;
 }
 
 .review-card button.confirm-action {
   background: CanvasText;
   color: Canvas;
+  border-color: CanvasText;
+}
+
+.review-card button.confirm-action:not(:disabled):hover {
+  opacity: 0.9;
 }
 
 .panel-actions {
@@ -353,6 +660,10 @@ body {
 
 .panel-actions > button {
   margin: 0;
+}
+
+.panel-actions[hidden] {
+  display: none;
 }
 
 .review-card button.remove-issue {
@@ -369,6 +680,17 @@ body {
 
 .review-card button.remove-issue:hover {
   border-color: GrayText;
+}
+
+.review-card button.remove-saved-report {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  margin: 0 0 0 auto;
+  padding: 5px;
+  border-color: transparent;
 }
 
 .review-card [role="status"] {
@@ -405,8 +727,8 @@ body {
 
 .issue-card {
   margin-top: 8px;
-  padding: 10px;
-  border: 1px solid GrayText;
+  padding: 12px;
+  border: 1px solid var(--panel-border);
   border-left-width: 4px;
   border-radius: 8px;
 }
@@ -487,8 +809,16 @@ details {
 }
 
 #listingJson,
+#redFlagDebug,
 #researchJson,
 #forcarCalculation {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#savedReportDebug,
+#modelMatchDebug,
+.saved-report-debug pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }

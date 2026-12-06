@@ -1,1 +1,3 @@
 *:Zone.Identifier
+datasets/archive/*.csv
+datasets/archive/*Zone.Identifier

@@ -24,7 +24,7 @@ python data-cleaning/build_forcar_bundle.py datasets/ForCar/used-car-prices-by-m
 
 The bundle uses asking-price averages, sample counts, and average mileage. Source: [ForCar Open Data](https://forcar.org/open-data/) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
 
-CarClarity lowers the benchmark by 5% per 10,000 miles above the ForCar sample average, capped at 30%. This is a comparison heuristic. The aggregate ForCar rows lack individual price and mileage pairs for fitting a model-specific rate. Research documents mileage-related price changes and models separate depreciation curves for different vehicle configurations. [Retail odometer study](https://www.nber.org/system/files/working_papers/w18820/w18820.pdf) · [Vehicle-specific depreciation study](https://www.nber.org/system/files/working_papers/w21441/w21441.pdf)
+CarClarity now prefers individual recent Craigslist comparables, using similar mileage and the median/interquartile asking-price range. ForCar remains a lower-confidence aggregate fallback. The former fixed mileage discount is no longer applied. See [PRICING_METHOD.md](PRICING_METHOD.md) for source dates, matching rules, attribution, limitations, and the local build command.
 
 To regenerate the fuel comparison bundle, download the [FuelEconomy.gov vehicles CSV archive](https://www.fueleconomy.gov/feg/download.shtml) and run:
 

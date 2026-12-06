@@ -5,6 +5,7 @@ let lastVin;
 let lastDecode;
 let activeListing = null;
 let activeVinData = null;
+let reportGeneration = 0;
 const confirmedByTab = new Map();
 const vehicleForm = document.getElementById("vehicleForm");
 const vehicleFields = document.getElementById("vehicleFields");
@@ -27,6 +28,11 @@ const generateReport = document.getElementById("generateReport");
 generateReport.addEventListener("click", () => {
   if (activeListing) showListingJson(activeListing, true);
 });
+retryReport.addEventListener("click", () => {
+  if (!activeListing || retryReport.hidden) return;
+  resetClarityReport();
+  showListingJson(activeListing, true, true);
+});
 const clarityVehicleStatus = document.getElementById("clarityVehicleStatus");
 const clarityIssuesStatus = document.getElementById("clarityIssuesStatus");
 const issueReview = setupIssueReview(
@@ -42,21 +48,29 @@ function getConfirmations(listing) {
 
 function saveConfirmation(section, value) {
   const saved = getConfirmations(activeListing);
+  saved.quickReport = false;
   saved[section] = value;
   confirmedByTab.set(activeListing.tabId, saved);
   showListingJson(activeListing);
 }
 
-function showListingJson(listing, generate = false) {
+function showListingJson(listing, generate = false, retry = false) {
+  const generation = ++reportGeneration;
+  resetClarityReport();
+  if (!generate) clarityChecklist.hidden = false;
   const output = { ...listing };
-  const { vehicle: confirmed, post, userIssues = [] } = getConfirmations(listing);
+  const { vehicle: confirmed, post, userIssues = [], quickReport, quickReportFromContext } = getConfirmations(listing);
+  quickReportButton.parentElement.hidden = Boolean(
+    confirmed || quickReportFromContext
+  );
+  document.getElementById("quickReportWarning").hidden = !quickReport;
   // The report sections are built from the confirmed vehicle, so they wait for confirmation.
   reportSections.hidden = !confirmed;
   reportPending.hidden = Boolean(confirmed);
   const issuesConfirmed = Boolean(post?.issuesVerified);
-  clarityVehicleStatus.textContent = confirmed ? "✓" : "(Pending)";
+  clarityVehicleStatus.textContent = confirmed?.autoDetected ? "(Automatic)" : confirmed ? "✓" : "(Pending)";
   clarityIssuesStatus.textContent = issuesConfirmed ? "✓" : "(Pending)";
-  const reportReady = Boolean(confirmed && issuesConfirmed);
+  const reportReady = Boolean(confirmed && (issuesConfirmed || quickReport));
   if (!reportReady) {
     clarityChecklist.hidden = false;
     resetClarityReport();
@@ -64,7 +78,7 @@ function showListingJson(listing, generate = false) {
     clarityChecklist.hidden = true;
   }
   generateReport.hidden = !reportReady || clarityChecklist.hidden;
-  clarityVehicleStatus.classList.toggle("confirmation-complete", Boolean(confirmed));
+  clarityVehicleStatus.classList.toggle("confirmation-complete", Boolean(confirmed && !confirmed.autoDetected));
   clarityIssuesStatus.classList.toggle("confirmation-complete", issuesConfirmed);
   clarityReportStatus.classList.toggle("confirmation-complete", reportReady);
   clarityReportStatus.textContent = clarityChecklist.hidden ? "" : reportReady
@@ -81,7 +95,8 @@ function showListingJson(listing, generate = false) {
     output.model = confirmed.model;
     output.trim = confirmed.trim ?? null;
     output.mileageMiles = confirmed.mileageMiles;
-    output.userVerified = true;
+    output.userVerified = !confirmed.autoDetected;
+    output.quickReport = Boolean(quickReport);
     if (identityChanged || output.trim !== listing.trim) {
       output.vehicleTitle = [output.year, output.make, output.model, output.trim].filter(Boolean).join(" ");
     }
@@ -101,13 +116,21 @@ function showListingJson(listing, generate = false) {
     // A VIN that decodes to a different car cannot supply this report's specs.
     const researchInput = activeVinData && !matchingVin ? { ...output, vin: null } : output;
     showVehicleResearch(researchInput, matchingVin ? activeVinData : null);
-    showDealBenchmark(output);
-    showListingIssues(output);
-    showRepairCosts(output, userIssues, issuesConfirmed);
-    if (reportReady && generate) showClarityReport(output, userIssues);
+    const dealLookup = showDealBenchmark(output, matchingVin ? activeVinData : null);
+    const redFlagLookup = showListingRedFlags(output, activeVinData, dealLookup);
+    showListingIssues(output, retry);
+    showRepairCosts(output, userIssues, issuesConfirmed || Boolean(quickReport), retry);
+    if (reportReady && generate) {
+      Promise.all([dealLookup, redFlagLookup]).then(([priceData, redFlags]) => {
+        if (activeListing === listing && generation === reportGeneration && clarityChecklist.hidden) {
+          showClarityReport(output, userIssues, priceData, redFlags);
+        }
+      });
+    }
   } else {
     resetResearch();
     resetDealBenchmark();
+    resetListingRedFlags();
     resetListingIssues();
     resetRepairCosts();
   }
@@ -118,6 +141,11 @@ function showListingJson(listing, generate = false) {
   }
   output.issuesVerified = issuesConfirmed;
   output.userAddedIssues = userIssues;
+  document.getElementById("modelMatchDebug").textContent = JSON.stringify({
+    catalog: output.catalogMatch || null,
+    finalVehicle: { year: output.year, make: output.make, model: output.model, trim: output.trim },
+    confirmed: Boolean(confirmed), automaticallyConfirmed: Boolean(confirmed?.autoDetected), matchingVin: Boolean(matchingVin)
+  }, null, 2);
   issueReview.show(confirmed ? post : null, userIssues);
   listingJson.textContent = JSON.stringify(output, null, 2);
 }
@@ -137,6 +165,7 @@ function parseMileage(value) {
 }
 
 function vehicleConfirmedMessage(vehicle) {
+  if (vehicle.autoDetected) return "Vehicle found in the NHTSA database. Details selected automatically.";
   const message = "Vehicle found in the NHTSA database.";
   const miles = vehicle.mileageMiles;
   if (miles === null || miles === undefined) return message;
@@ -151,6 +180,7 @@ function vehicleConfirmedMessage(vehicle) {
 }
 
 function showVehicleMode(editing, confirmed = false) {
+  if (editing) setCardCollapsed(vehicleForm, false);
   document.getElementById("vehiclePreview").hidden = editing;
   const miles = parseMileage(mileageInput.value);
   const preview = {
@@ -236,8 +266,10 @@ editVehicle.addEventListener("click", () => {
   yearInput.focus();
 });
 
-async function showListing() {
+async function showListing(regenerateSaved = false, expectedSavedReport = null) {
   const request = ++latestRequest;
+  resetSavedListingView();
+  document.getElementById("savedListingNotice").hidden = true;
   displayedSearchUrl = null;
   activeListing = null;
   activeVinData = null;
@@ -248,6 +280,11 @@ async function showListing() {
   resetListingIssues();
   resetRepairCosts();
   resetClarityReport();
+  quickReportActions.hidden = true;
+  resetListingRedFlags();
+  document.getElementById("quickReportWarning").hidden = true;
+  setVehicleDetailsQuickMode(false);
+  quickReportStatus.textContent = "";
   vehicleForm.hidden = true;
   reportSections.hidden = true;
   reportPending.hidden = true;
@@ -266,6 +303,7 @@ async function showListing() {
   formatted.hidden = true;
   updateDebugVisibility();
   listingJson.textContent = "";
+  document.getElementById("modelMatchDebug").textContent = "";
   description.textContent = "";
   previewLink.hidden = true;
   showPreviewTimer(false);
@@ -277,6 +315,12 @@ async function showListing() {
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (request !== latestRequest) return;
     displayedTabId = tab?.id;
+    if (expectedSavedReport && !await canRegenerateSavedReport(expectedSavedReport, tab)) {
+      if (request === latestRequest) document.getElementById("description").textContent = "Open the matching Craigslist listing to regenerate this report.";
+      return;
+    }
+    if (request !== latestRequest) return;
+    if (regenerateSaved === true) confirmedByTab.delete(tab.id);
     if (!tab?.url) {
       urlCheck.textContent = "Open a Craigslist Cars & Trucks listing.";
       return;
@@ -304,10 +348,20 @@ async function showListing() {
 
   try {
     let listing;
+    let quickSelection = null;
+    if (!isSearch && regenerateSaved !== true) {
+      const savedReport = await findSavedListing({ listingUrl: tab.url });
+      if (request !== latestRequest) return;
+      if (savedReport) {
+        showSavedListing(savedReport);
+        return;
+      }
+    }
     if (isSearch) {
       displayedSearchUrl = tab.url;
       showPreviewTimer(true);
       const selection = await getPreviewSelection(tab);
+      quickSelection = selection;
       if (request !== latestRequest) return;
       if (!selection) {
         description.textContent = "Right-click a car listing and choose Analyze with CarClarity, or open the listing normally.";
@@ -315,6 +369,14 @@ async function showListing() {
       }
       previewLink.href = selection.listingUrl;
       previewLink.hidden = false;
+      if (regenerateSaved !== true) {
+        const savedReport = await findSavedListing({ listingUrl: selection.listingUrl });
+        if (request !== latestRequest) return;
+        if (savedReport) {
+          showSavedListing(savedReport);
+          return;
+        }
+      }
       description.textContent = "Reading selected listing…";
       const preview = await readPreviewListing(tab.id, selection);
       if (request !== latestRequest) return;
@@ -348,6 +410,21 @@ async function showListing() {
       details.append(row);
     }
     const listingData = listing.listingData;
+    listingData.catalogMatch = { listedModel: listing.listedModel || null, method: "Not matched", catalogModels: [] };
+    previewLink.href = listingData.listingUrl;
+    previewLink.hidden = false;
+    // A different Craigslist URL can still refer to the same post ID.
+    if (regenerateSaved !== true) {
+      const savedReport = await findSavedListing(listingData);
+      if (request !== latestRequest) return;
+      if (savedReport) {
+        showSavedListing(savedReport);
+        return;
+      }
+    }
+    listingData.sellerIdentity = {
+      year: listingData.year, make: listingData.make, model: listing.listedModel || null
+    };
     const vin = listingData.vin;
     let decoded = null;
     if (vin) {
@@ -360,9 +437,22 @@ async function showListing() {
       decoded = await lastDecode;
       if (request !== latestRequest) return;
       if (decoded) {
+        listingData.catalogMatch.method = "VIN decode";
+        listingData.catalogMatch.selectedModel = decoded.model;
         activeVinData = decoded;
         const { specs, ...identity } = decoded;
         Object.assign(listingData, identity);
+        const seller = listingData.sellerIdentity;
+        if (seller.year && seller.make && seller.model) {
+          try {
+            const models = await getVehicleModels(seller.year, seller.make);
+            if (request !== latestRequest) return;
+            seller.catalogModel = matchCatalogModel(seller.model, models)?.model || null;
+            listingData.catalogMatch.catalogModels = models.map((item) => item.Model_Name);
+          } catch {
+            // Leave the model comparison out if the seller model cannot be resolved.
+          }
+        }
       }
     }
 
@@ -388,7 +478,12 @@ async function showListing() {
             vehicleModels.append(option);
           }
           const match = matchCatalogModel(listing.listedModel || "", models);
+          Object.assign(listingData.catalogMatch, { catalogModels: models.map((item) => item.Model_Name),
+            selectedModel: match?.model || null, selectedTrim: match?.trim || null,
+            acceptedNames: match ? catalogModelKeys(match.model) : [],
+            method: match ? identityKey(listing.listedModel).startsWith(identityKey(match.model)) ? "Catalog name" : "Unique catalog alias" : "No unique match" });
           if (match) {
+            listingData.sellerIdentity.catalogModel = match.model;
             Object.assign(listingData, match, { vehicleTitle: catalogVehicleTitle(listingData, match) });
             identitySource.textContent = "Craigslist vehicle details matched to the NHTSA model list.";
           } else {
@@ -396,6 +491,7 @@ async function showListing() {
           }
         } catch {
           if (request !== latestRequest) return;
+          listingData.catalogMatch.method = "Catalog lookup unavailable";
           identitySource.textContent = "NHTSA’s model list is unavailable. Enter the model under Edit vehicle.";
         }
       }
@@ -404,6 +500,8 @@ async function showListing() {
     activeListing = listingData;
     setLookupStatus("listing", isSearch ? "Right-click preview" : "Open listing");
     const saved = getConfirmations(listingData);
+    selectPreviewMode(saved, quickSelection);
+    confirmedByTab.set(listingData.tabId, saved);
     if (isSearch) saved.sourceTabUrl = tab.url;
     const postDescription = listingData.sellerDescription || "";
     if (saved.post?.description !== postDescription) {
@@ -427,6 +525,14 @@ async function showListing() {
     scrapedDetails.hidden = false;
     formatted.hidden = false;
     updateDebugVisibility();
+    quickReportActions.hidden = false;
+    if (regenerateSaved === true) {
+      startQuickReport();
+    } else if (quickSelection?.quickReport && saved.quickReportToken !== quickSelection.token) {
+      saved.quickReportToken = quickSelection.token;
+      confirmedByTab.set(listingData.tabId, saved);
+      startQuickReport();
+    }
   } catch {
     if (request !== latestRequest) return;
     description.textContent = "Could not read the listing details.";
@@ -447,5 +553,8 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
       !samePreviewSearch(displayedSearchUrl, tab.url)) showListing();
 });
 chrome.tabs.onRemoved.addListener((tabId) => confirmedByTab.delete(tabId));
-watchPreviewSelections(showListing);
+watchPreviewSelections(() => {
+  setSavedView(null);
+  showListing();
+});
 showListing();

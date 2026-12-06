@@ -1,13 +1,11 @@
 /** 
  * Deal Valuation & Rating Module for CarClarity (F4)
- * Compares an asking price with a mileage-adjusted listing benchmark.
+ * Aggregate fallback when individual comparable listings are unavailable.
  * Evaluates the listing deal rating based on asking price and market range
  * @param {number} askingPrice 
  * @param {number} marketAvgPrice
  * @returns {Object} 
  */
-const mileageDiscountPer10k = 0.05;
-const maxMileageDiscount = 0.30;
 const fairPriceMargin = 0.125;
 
 function calculateDealRating(askingPrice, marketAvgPrice, mileageMiles, averageMileageMiles) {
@@ -25,10 +23,10 @@ function calculateDealRating(askingPrice, marketAvgPrice, mileageMiles, averageM
   const mileageGap = hasMileage ? mileageMiles - averageMileageMiles : null;
   const substantialGap = hasMileage &&
     Math.abs(mileageGap) >= Math.max(20000, averageMileageMiles * 0.4);
-  // Use a bounded heuristic until comparable listings can supply a mileage curve.
-  const mileageDiscount = Math.min(maxMileageDiscount,
-    Math.max(0, mileageGap ?? 0) / 10000 * mileageDiscountPer10k);
-  const comparisonPrice = marketAvgPrice * (1 - mileageDiscount);
+  // An aggregate average cannot establish a model-specific mileage penalty.
+  // Keep this fallback approximate rather than inventing an adjustment.
+  const mileageDiscount = 0;
+  const comparisonPrice = marketAvgPrice;
   const lowerBound = Math.round(comparisonPrice * (1 - fairPriceMargin));
   const upperBound = Math.round(comparisonPrice * (1 + fairPriceMargin));
   const highPriceCutoff = Math.round(comparisonPrice * 1.20);

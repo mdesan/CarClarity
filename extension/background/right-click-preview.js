@@ -1,4 +1,5 @@
 const menuId = "carclarity-preview-listing";
+const quickReportMenuId = "carclarity-quick-report";
 const previewPanelUrl = chrome.runtime.getURL("panel/panel.html");
 const cooldownMs = 3000;
 const requestTimeoutMs = 8000;
@@ -35,16 +36,30 @@ chrome.runtime.onInstalled.addListener(() => {
       "https://*.craigslist.org/*/ctd/d/*"
     ]
   });
+  chrome.contextMenus.create({
+    id: quickReportMenuId,
+    title: "1-Click Clarity Report",
+    contexts: ["link"],
+    documentUrlPatterns: ["https://*.craigslist.org/search/*", "https://*.craigslist.org/*/search/*"],
+    targetUrlPatterns: [
+      "https://*.craigslist.org/view/d/*",
+      "https://*.craigslist.org/cto/d/*",
+      "https://*.craigslist.org/ctd/d/*",
+      "https://*.craigslist.org/*/cto/d/*",
+      "https://*.craigslist.org/*/ctd/d/*"
+    ]
+  });
 });
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
-  if (info.menuItemId !== menuId || !tab?.url || !isListingUrl(info.linkUrl)) return;
+  if (![menuId, quickReportMenuId].includes(info.menuItemId) || !tab?.url || !isListingUrl(info.linkUrl)) return;
   const now = Date.now();
   const listingUrl = new URL(info.linkUrl);
   listingUrl.search = "";
   listingUrl.hash = "";
   const token = crypto.randomUUID();
-  const job = { token, listingUrl: listingUrl.href, sourceUrl: tab.url, expires: now + 60000 };
+  const job = { token, listingUrl: listingUrl.href, sourceUrl: tab.url, expires: now + 60000,
+    quickReport: info.menuItemId === quickReportMenuId };
   const saved = chrome.storage.session.set({ ["rightClickPreview:" + tab.id]: job });
   // Call open directly from the menu gesture, without awaiting storage.
   const open = chrome.sidePanel.open({ tabId: tab.id });

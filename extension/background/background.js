@@ -1,4 +1,5 @@
 importScripts("right-click-preview.js");
+importScripts("saved-listing-support.js", "saved-report-store.js");
 
 function isCraigslist(url) {
   return /^https?:\/\/(?:[^/]+\.)?craigslist\.org\//i.test(url || "");
