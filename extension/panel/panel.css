@@ -45,6 +45,155 @@ body {
   gap: 8px;
 }
 
+.panel-tools,
+.panel-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.panel-tools > button,
+#savedReportsHome {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+  cursor: pointer;
+}
+
+#savedReportsHome[hidden] {
+  display: none;
+}
+
+.saved-timestamp {
+  display: block;
+  margin-top: 6px;
+}
+
+#bookmarkReport.is-saved svg {
+  fill: white;
+  stroke: white;
+}
+
+#bookmarkReport.is-saved {
+  background: light-dark(#333, transparent);
+}
+
+#bookmarkReport:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.settings-menu > button {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 7px;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#saveReportStatus:empty {
+  display: none;
+}
+
+#saveReportStatus.error {
+  color: light-dark(#a52222, #ffaaaa);
+}
+
+.saved-report-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.review-card .saved-report-title[type="button"] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-report-title:hover {
+  text-decoration: underline;
+}
+
+#savedReportsPanel h2,
+#cachedReportHome h2 {
+  font-size: 1.25rem;
+}
+
+.review-card .saved-report-choice {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.review-card .saved-report-choice input {
+  width: auto;
+  margin: 0;
+  flex: 0 0 auto;
+}
+
+.saved-report-actions {
+  align-items: center;
+}
+
+.saved-comparison-scroll {
+  overflow-x: auto;
+}
+
+.saved-comparison-scroll table {
+  width: 100%;
+  min-width: 320px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.saved-comparison-scroll th,
+.saved-comparison-scroll td {
+  border: 1px solid GrayText;
+  padding: 8px;
+  vertical-align: top;
+  text-align: left;
+  overflow-wrap: break-word;
+  line-height: 1.45;
+}
+
+.saved-comparison-scroll th:first-child {
+  width: 28%;
+}
+
+.saved-comparison-scroll td details {
+  margin: 0;
+}
+
+.saved-comparison-scroll td details p {
+  margin: 8px 0 0;
+}
+
+.saved-comparison-scroll summary {
+  cursor: pointer;
+}
+
+.saved-section-text {
+  white-space: pre-line;
+}
+
+#savedReportViewer {
+  margin-top: 12px;
+}
+
 .panel-settings {
   position: relative;
   margin: 0;
@@ -137,8 +286,8 @@ body {
   margin: 0;
 }
 
-#researchExtraSpecs small,
-#researchFuelEconomy small {
+:is(#researchExtraSpecs, .snapshot-researchExtraSpecs) small,
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) small {
   display: block;
   color: GrayText;
 }
@@ -148,11 +297,11 @@ body {
   line-height: 1.45;
 }
 
-#researchFuelEconomy {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) {
   margin: 12px 0;
 }
 
-#researchFuelEconomy h3 {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) h3 {
   margin: 0 0 4px;
   font-size: 1em;
 }
@@ -182,7 +331,9 @@ body {
 
 #quickReportActions .panel-actions,
 #clarityReportCard h2,
-#dealAnalysis h2 {
+#dealAnalysis h2,
+#savedReportViewer h2,
+#cachedReportHome h2 {
   position: relative;
 }
 
@@ -224,67 +375,67 @@ body {
   display: block;
 }
 
-#researchFuelEconomy select + div:not(:empty) {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) select + div:not(:empty) {
   margin-top: 8px;
 }
 
-#researchFuelEconomy select {
+:is(#researchFuelEconomy, .snapshot-researchFuelEconomy) select {
   width: 100%;
   margin-top: 6px;
   font: inherit;
 }
 
-#researchSpecGuide,
-#researchSourcesDetails {
+:is(#researchSpecGuide, .snapshot-researchSpecGuide),
+:is(#researchSourcesDetails, .snapshot-researchSourcesDetails) {
   margin-top: 8px;
 }
 
-#researchExtraSpecs:not(:empty) {
+:is(#researchExtraSpecs, .snapshot-researchExtraSpecs):not(:empty) {
   margin-top: 8px;
 }
 
-#researchStatus:empty {
+:is(#researchStatus, .snapshot-researchStatus):empty {
   display: none;
 }
 
-#dealBenchmarkStatus:empty {
+:is(#dealBenchmarkStatus, .snapshot-dealBenchmarkStatus):empty {
   display: none;
 }
 
-#showDealRating {
+:is(#showDealRating, .snapshot-showDealRating) {
   margin-bottom: 12px;
 }
 
-#researchRecallsSection {
+:is(#researchRecallsSection, .snapshot-researchRecallsSection) {
   margin: 10px 0;
   padding: 10px 12px;
   border: 1px solid GrayText;
   border-radius: 8px;
 }
 
-#researchRecallsSummary {
+:is(#researchRecallsSummary, .snapshot-researchRecallsSummary) {
   cursor: pointer;
   font-weight: 600;
 }
 
-#researchComplaintsSection {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) {
   margin: 14px 0 10px;
   padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, CanvasText 22%, Canvas);
   font-size: 0.9em;
 }
 
-#researchComplaintsSection h3 {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) h3 {
   margin: 0;
   font-size: 1em;
 }
 
-#researchComplaintsSection p,
-#researchComplaintsSection ul {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) p,
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) ul {
   margin: 6px 0 0;
 }
 
-#researchComplaintsSection ul {
+:is(#researchComplaintsSection, .snapshot-researchComplaintsSection) ul {
   padding-inline-start: 18px;
 }
 
@@ -306,29 +457,29 @@ body {
   color: inherit;
 }
 
-#dealCaution {
+:is(#dealCaution, .snapshot-dealCaution) {
   margin-top: 8px;
 }
 
-#dealDetails {
+:is(#dealDetails, .snapshot-dealDetails) {
   margin-top: 12px;
 }
 
-#dealDetails summary {
+:is(#dealDetails, .snapshot-dealDetails) summary {
   cursor: pointer;
 }
 
-#dealDetails:not([open]) > #dealComparisonContent {
+:is(#dealDetails, .snapshot-dealDetails):not([open]) > :is(#dealComparisonContent, .snapshot-dealComparisonContent) {
   display: none;
 }
 
-#dealBenchmarkRows {
+:is(#dealBenchmarkRows, .snapshot-dealBenchmarkRows) {
   margin-top: 8px;
   grid-template-columns: minmax(0, 1fr) max-content;
   gap: 6px 12px;
 }
 
-#dealBenchmarkRows dd {
+:is(#dealBenchmarkRows, .snapshot-dealBenchmarkRows) dd {
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -352,7 +503,7 @@ body {
 .deal-arc-fair { stroke: #bd891f; stroke-dasharray: 30 70; stroke-dashoffset: -45; }
 .deal-arc-high { stroke: #c34848; stroke-dasharray: 25 75; stroke-dashoffset: -75; }
 
-#dealNeedle {
+:is(#dealNeedle, .snapshot-dealNeedle) {
   stroke: CanvasText;
   stroke-width: 3;
   stroke-linecap: round;
@@ -392,7 +543,8 @@ body {
   color: GrayText;
 }
 
-.review-card button {
+.review-card button,
+.saved-report-controls button {
   margin-top: 12px;
   padding: 7px 12px;
   border: 1px solid CanvasText;
@@ -403,7 +555,8 @@ body {
   font-weight: 600;
 }
 
-.review-card button:disabled {
+.review-card button:disabled,
+.saved-report-controls button:disabled {
   opacity: 0.65;
 }
 

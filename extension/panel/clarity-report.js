@@ -5,6 +5,7 @@ let activeReport = null;
 
 function resetClarityReport() {
   activeReport = null;
+  if (typeof setSaveableReport === "function") setSaveableReport(null);
   clarityReportText.textContent = "";
   retryReport.hidden = true;
 }
@@ -36,7 +37,7 @@ function showClarityReport(vehicle, userIssues, priceData, redFlags) {
     observations, dealSummary, redFlags?.flags]);
   if (activeReport?.key === key) return activeReport.promise;
   resetClarityReport();
-  const request = { key, dealSummary, redFlags };
+  const request = { key, dealSummary, redFlags, priceData, userIssues, startedAt: new Date().toISOString() };
   activeReport = request;
   clarityReportText.textContent = "Putting your report together…";
   request.promise = buildClarityReport(request, vehicle, observations).catch(() => {
@@ -116,4 +117,9 @@ async function buildClarityReport(request, vehicle, observations) {
 
   sentences.push("Get an independent inspection before buying.");
   clarityReportText.textContent = sentences.join(" ");
+  if (typeof setSaveableReport === "function") {
+    await setSaveableReport({ vehicle, userIssues: request.userIssues, sellerConcerns: sellerDetails,
+      dealAnalysis: request.priceData, redFlags: request.redFlags,
+      summary: clarityReportText.textContent, generationStartedAt: request.startedAt, generatedAt: new Date().toISOString() });
+  }
 }

@@ -56,6 +56,8 @@ function saveConfirmation(section, value) {
 
 function showListingJson(listing, generate = false, retry = false) {
   const generation = ++reportGeneration;
+  resetClarityReport();
+  if (!generate) clarityChecklist.hidden = false;
   const output = { ...listing };
   const { vehicle: confirmed, post, userIssues = [], quickReport, quickReportFromContext } = getConfirmations(listing);
   quickReportButton.parentElement.hidden = Boolean(
@@ -259,8 +261,10 @@ editVehicle.addEventListener("click", () => {
   yearInput.focus();
 });
 
-async function showListing() {
+async function showListing(regenerateSaved = false, expectedSavedReport = null) {
   const request = ++latestRequest;
+  resetSavedListingView();
+  document.getElementById("savedListingNotice").hidden = true;
   displayedSearchUrl = null;
   activeListing = null;
   activeVinData = null;
@@ -305,6 +309,12 @@ async function showListing() {
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (request !== latestRequest) return;
     displayedTabId = tab?.id;
+    if (expectedSavedReport && !await canRegenerateSavedReport(expectedSavedReport, tab)) {
+      if (request === latestRequest) document.getElementById("description").textContent = "Open the matching Craigslist listing to regenerate this report.";
+      return;
+    }
+    if (request !== latestRequest) return;
+    if (regenerateSaved === true) confirmedByTab.delete(tab.id);
     if (!tab?.url) {
       urlCheck.textContent = "Open a Craigslist Cars & Trucks listing.";
       return;
@@ -333,6 +343,14 @@ async function showListing() {
   try {
     let listing;
     let quickSelection = null;
+    if (!isSearch && regenerateSaved !== true) {
+      const savedReport = await findSavedListing({ listingUrl: tab.url });
+      if (request !== latestRequest) return;
+      if (savedReport) {
+        showSavedListing(savedReport);
+        return;
+      }
+    }
     if (isSearch) {
       displayedSearchUrl = tab.url;
       showPreviewTimer(true);
@@ -345,6 +363,14 @@ async function showListing() {
       }
       previewLink.href = selection.listingUrl;
       previewLink.hidden = false;
+      if (regenerateSaved !== true) {
+        const savedReport = await findSavedListing({ listingUrl: selection.listingUrl });
+        if (request !== latestRequest) return;
+        if (savedReport) {
+          showSavedListing(savedReport);
+          return;
+        }
+      }
       description.textContent = "Reading selected listing…";
       const preview = await readPreviewListing(tab.id, selection);
       if (request !== latestRequest) return;
@@ -378,6 +404,17 @@ async function showListing() {
       details.append(row);
     }
     const listingData = listing.listingData;
+    previewLink.href = listingData.listingUrl;
+    previewLink.hidden = false;
+    // A different Craigslist URL can still refer to the same post ID.
+    if (regenerateSaved !== true) {
+      const savedReport = await findSavedListing(listingData);
+      if (request !== latestRequest) return;
+      if (savedReport) {
+        showSavedListing(savedReport);
+        return;
+      }
+    }
     listingData.sellerIdentity = {
       year: listingData.year, make: listingData.make, model: listing.listedModel || null
     };
@@ -474,7 +511,9 @@ async function showListing() {
     formatted.hidden = false;
     updateDebugVisibility();
     quickReportActions.hidden = false;
-    if (quickSelection?.quickReport && saved.quickReportToken !== quickSelection.token) {
+    if (regenerateSaved === true) {
+      startQuickReport();
+    } else if (quickSelection?.quickReport && saved.quickReportToken !== quickSelection.token) {
       saved.quickReportToken = quickSelection.token;
       confirmedByTab.set(listingData.tabId, saved);
       startQuickReport();
@@ -499,5 +538,8 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
       !samePreviewSearch(displayedSearchUrl, tab.url)) showListing();
 });
 chrome.tabs.onRemoved.addListener((tabId) => confirmedByTab.delete(tabId));
-watchPreviewSelections(showListing);
+watchPreviewSelections(() => {
+  setSavedView(null);
+  showListing();
+});
 showListing();

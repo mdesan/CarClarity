@@ -54,3 +54,17 @@ Change `[ ]` to `[x]` after completing a task. If a check needs context, just ad
 - [ ] Verify that switching tabs or navigating to another listing never mixes report data.
   - If we save listing data or reports later, key them by both `tabId` and `listingUrl`. Test switching tabs and opening a different listing in the same tab, including while a lookup is still running.
 - [ ] Run the end-to-end demo in Chrome and Edge.
+
+## Final release additions · F6.3 and F11
+
+- [x] Add a relevant seller question inside each triggered red flag.
+- [x] Save dated report snapshots locally, including the original link and available report sections.
+- [x] Toggle saving with the bookmark; open the dated saved-report list from Settings, then view, delete, or explicitly compare two saved cars.
+- [x] Use one back arrow for report → saved list → home, and return to the report panel for a new right-click analysis.
+- [x] Preserve the regular report cards and collapse controls in saved copies; unsaving keeps the open report readable.
+- [x] Keep reports in local storage across sessions and tabs; disable regeneration away from the matching listing and reject unsupported saves.
+- [x] Keep saved-entry prompts separate from report cards for both right-click modes, Back navigation, and unsave/resave actions.
+- [x] Replace an existing saved copy and timestamp when a new report finishes; prevent stale results or deleted bookmarks from being restored.
+- [x] Reuse saved listings by link or Craigslist post ID; regenerate only when requested. Removing a bookmark deletes its saved copy.
+- [x] Test persistence, duplicate handling, storage failures, comparison, and listing reuse with a local Chrome test and simulated extension APIs.
+- [ ] Verify both additions in the unpacked Chrome and Edge extension.

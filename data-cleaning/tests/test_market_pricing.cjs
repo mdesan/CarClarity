@@ -463,6 +463,20 @@ function reportContext() {
   return ctx;
 }
 
+test("seller questions belong to triggered red flags and name the missing details", () => {
+  const ctx = redFlagContext();
+  const complete = { ...vehicle, askingPriceUsd: 10000, vin: "1HGCM82633A123456", sellerSpecs: { titleStatus: "clean" } };
+  assert.equal(ctx.checkListingRedFlags(complete, null, null).flags.length, 0);
+  const missing = ctx.checkListingRedFlags({ ...complete, vin: null, sellerSpecs: {} }, null, null).flags;
+  assert.equal(missing.length, 1);
+  assert.equal(missing[0].name, "Important details missing");
+  assert.match(missing[0].question, /Title status, VIN/);
+  assert.match(missing[0].message, /doesn’t mean.*misleading/);
+  const payment = ctx.checkListingRedFlags({ ...complete, sellerDescription: "$500 down payment" }, null, null).flags;
+  assert.match(payment.find(flag => flag.name === "Price may be a payment").question, /full purchase price/);
+  for (const flag of [...missing, ...payment]) assert.equal(typeof flag.question, "string");
+});
+
 test("brief report includes current flags, the displayed price label/range and buyer observations", async () => {
   const ctx = reportContext();
   const input = { ...vehicle, listingUrl: "tesla-example", make: "TESLA", model: "Model 3", mileageMiles: 104000, askingPriceUsd: 10999 };

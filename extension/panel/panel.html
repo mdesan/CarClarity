@@ -7,21 +7,61 @@
   </head>
   <body class="listing-panel">
     <header class="panel-header">
+      <div class="panel-brand">
+      <button id="savedReportsHome" type="button" aria-label="Back to home" title="Back to home" hidden>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m14 5-7 7 7 7"></path>
+        </svg>
+      </button>
       <h1>CarClarity</h1>
+      </div>
+      <div class="panel-tools">
+      <button id="bookmarkReport" type="button" title="Generate a report to save it" aria-label="Save report" aria-pressed="false" disabled>
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 3h12v18l-6-4-6 4Z"></path>
+        </svg>
+      </button>
       <details class="panel-settings">
         <summary aria-label="Settings" title="Settings">⚙︎</summary>
         <div class="settings-menu">
+          <button id="openSavedReports" type="button" aria-controls="savedReportsPanel">View saved reports</button>
           <label><input id="debugMode" type="checkbox"> Debug mode</label>
           <p>Show the seller post, scraped details, and formatted data.</p>
         </div>
       </details>
+      </div>
     </header>
+    <p id="saveReportStatus" role="status"></p>
+    <section id="savedReportsPanel" class="review-card" hidden>
+      <div class="review-card-header">
+        <h2 id="savedReportsTitle">Saved reports</h2>
+      </div>
+      <div id="savedReportsLibrary">
+        <button id="startSavedComparison" type="button">Compare reports</button>
+        <p id="savedReportsStatus" role="status"></p>
+        <ul id="savedReportsList" class="issue-cards"></ul>
+        <div id="savedComparisonActions" class="panel-actions" hidden>
+          <button id="compareSelectedReports" class="confirm-action" type="button" disabled>Compare selected</button>
+          <button id="cancelSavedComparison" type="button">Cancel</button>
+        </div>
+      </div>
+      <div id="savedComparison" hidden></div>
+      <section id="savedReportViewer" hidden></section>
+    </section>
+    <main id="liveReportView">
     <p id="urlCheck">Loading website...</p>
     <p id="description" role="status"></p>
     <p id="previewTimer" role="status" hidden>
       <span id="previewSpinner" aria-hidden="true" hidden></span>
       <span id="previewTimerText"></span>
     </p>
+    <div id="savedListingNotice" class="review-card" hidden>
+      <p>A report was already generated for this listing. No new analysis was run.</p>
+      <button id="viewCurrentSavedReport" type="button">View report</button>
+      <button id="regenerateSavedReport" type="button">Regenerate report</button>
+      <p>Regenerate to read the current listing and rebuild its report.</p>
+    </div>
+    <section id="cachedReportHome" hidden></section>
     <form id="vehicleForm" class="review-card" hidden novalidate>
       <h2>Vehicle details</h2>
       <p id="identitySource"></p>
@@ -282,6 +322,7 @@
       <pre id="forcarCalculation"></pre>
     </details>
     </div>
+    </main>
     <script src="panel-settings.js"></script>
     <script src="../content/content.js"></script>
     <script src="seller-issues.js"></script>
@@ -298,6 +339,9 @@
     <script src="listing-issues.js"></script>
     <script src="repair-costs.js"></script>
     <script src="clarity-report.js"></script>
+    <script src="saved-report-layout.js"></script>
+    <script src="../background/saved-listing-support.js"></script>
+    <script src="saved-reports.js"></script>
     <script src="right-click-panel.js"></script>
     <script src="quick-report.js"></script>
     <script src="panel.js"></script>

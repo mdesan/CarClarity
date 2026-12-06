@@ -56,21 +56,28 @@ function setVehicleDetailsQuickMode(enabled) {
   setCardCollapsed(card, enabled);
 }
 
-for (const card of document.querySelectorAll("#vehicleForm, #reportSections > .review-card")) {
-  const title = card.querySelector(":scope > h2");
-  if (!title) continue;
-
-  const header = document.createElement("div");
-  header.className = "review-card-header";
+function setupReportCard(card, collapsed, showToggle = true) {
+  let header = card.querySelector(":scope > .review-card-header");
+  const title = header?.querySelector("h2") || card.querySelector(":scope > h2");
+  if (!title) return;
+  if (!header) {
+    header = document.createElement("div");
+    header.className = "review-card-header";
+    title.before(header);
+    header.append(title);
+  }
   const button = document.createElement("button");
   button.type = "button";
   button.className = "review-card-toggle";
-  title.before(header);
-  header.append(title, button);
-  const isVehicleDetails = card.id === "vehicleForm";
-  button.hidden = isVehicleDetails;
-  setCardCollapsed(card, !isVehicleDetails);
+  header.append(button);
+  button.hidden = !showToggle;
+  setCardCollapsed(card, collapsed);
   button.addEventListener("click", () => {
     setCardCollapsed(card, !card.classList.contains("review-card-minimized"));
   });
+}
+
+for (const card of document.querySelectorAll("#vehicleForm, #reportSections > .review-card")) {
+  const isVehicleDetails = card.id === "vehicleForm";
+  setupReportCard(card, !isVehicleDetails, !isVehicleDetails);
 }

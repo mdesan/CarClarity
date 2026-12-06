@@ -3,12 +3,28 @@ const redFlagStatus = document.getElementById("redFlagStatus");
 const redFlagDebug = document.getElementById("redFlagDebug");
 let redFlagRequest = 0;
 
+function sellerQuestionForFlag(name, evidence) {
+  const questions = {
+    "Price may be a payment": "What is the full purchase price, including any required fees?",
+    "Title needs attention": "What is the title status, and what documents can you provide to transfer it?",
+    "Vehicle details conflict": "Can you confirm the year, make and model and provide a photo of the VIN plate?",
+    "Mileage needs checking": "What does the odometer show now, and do you have records that support that mileage?",
+    "Unusually high mileage": "What major maintenance has been done, and what work is coming due?",
+    "Unusually low mileage": "Do you have service or inspection records that confirm the low mileage?",
+    "Repair needs checking": "What exactly needs repairing, and can the car be driven safely?",
+    "Unusually low price": "Why is the price this low, and does it represent the full purchase price?",
+    "High asking price": "What explains the higher price compared with similar cars, and is it negotiable?"
+  };
+  if (name === "Important details missing") return "Can you provide the missing details: " + evidence + "?";
+  return questions[name] || "Can you clarify this concern and provide any supporting records?";
+}
+
 function checkListingRedFlags(vehicle, vinData, priceData) {
   const flags = [];
   const checks = [];
   function record(check, flag, reason) {
     checks.push({ check, status: flag ? "Flagged" : "No flag", reason });
-    if (flag) flags.push({ name: check, ...flag });
+    if (flag) flags.push({ name: check, ...flag, question: sellerQuestionForFlag(check, flag.evidence) });
   }
   const text = [vehicle.postTitle, vehicle.sellerDescription].filter(Boolean).join("\n");
   const clauses = text.replace(/[’‘]/g, "'").split(/[!?;\n]+|\.\s+|,?\s+\b(?:but|however)\b\s+/i);
@@ -116,10 +132,12 @@ function checkListingRedFlags(vehicle, vinData, priceData) {
   const missing = [];
   if (!Number.isFinite(vehicle.askingPriceUsd) || vehicle.askingPriceUsd <= 0) missing.push("Full asking price");
   if (!Number.isFinite(mileage) || mileage < 0) missing.push("Mileage");
+  if (!title || /^(?:unknown|n\/?a|unavailable)$/.test(title)) missing.push("Title status");
+  if (!vehicle.vin) missing.push("VIN");
   record("Important details missing", missing.length && {
-    message: "Ask the seller for these details before comparing the car.",
+    message: "These details weren’t provided. That alone doesn’t mean the listing is misleading.",
     evidence: missing.join(", ")
-  }, missing.length ? "Required comparison inputs are missing." : "Price and mileage are present.");
+  }, missing.length ? "Important listing details are missing; this alone does not mean the listing is misleading." : "Price, mileage, title status and VIN are present.");
 
   const vagueRepair = findSellerIssues(text).find((issue) => issue.issueId === "unspecified-repair");
   const nonRunning = evidence(/\b(?:mechanic'?s? special|doesn't run|does not run|won't run|not running|non[- ]running)\b/i);
@@ -177,6 +195,9 @@ async function showListingRedFlags(vehicle, vinData, priceLookup) {
       researchText(card, "p", flag.name).className = "issue-name";
       researchText(card, "p", flag.message);
       researchText(card, "p", flag.evidence).className = "issue-quote";
+      const question = researchText(card, "p", "");
+      researchText(question, "strong", "Ask the seller: ");
+      question.append(flag.question);
       redFlagList.append(card);
     }
     redFlagStatus.textContent = result.flags.length ? "" : "No listing red flags detected.";
