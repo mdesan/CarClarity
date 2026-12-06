@@ -12,20 +12,53 @@ body {
   padding: 8px 10px;
   border: 1px solid var(--panel-border);
   border-radius: 10px;
+  background: var(--panel-surface);
+  box-shadow: 0 0 14px -4px color-mix(in srgb, #6366f1 45%, transparent);
 }
 
 .listing-panel {
-  --panel-background: light-dark(#f7f7f8, #111111);
-  --panel-surface: light-dark(#ffffff, #18181b);
-  --panel-border: light-dark(#d7d7dc, #47474e);
-  --panel-control-border: light-dark(#8b8b95, #707079);
+  --panel-background: color-mix(in srgb, Canvas 90%, #0f172a 10%);
+  --panel-surface: color-mix(in srgb, Canvas 88%, #1e293b 12%);
+  --panel-border: color-mix(in srgb, CanvasText 26%, transparent);
+  --panel-control-border: color-mix(in srgb, CanvasText 32%, transparent);
   --panel-muted: light-dark(#60606b, #b0b0ba);
-  --panel-hover: light-dark(#ededf0, #252529);
-  margin: 16px;
+  --panel-hover: color-mix(in srgb, CanvasText 10%, var(--panel-surface));
+  margin: 0;
+  min-height: 100vh;
+  padding: 16px;
+  box-sizing: border-box;
   font: 14px/1.5 system-ui, sans-serif;
   color-scheme: light dark;
-  background: var(--panel-background);
+  background-color: var(--panel-background);
+  background-image:
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, #6366f1 22%, transparent), transparent 46%),
+    radial-gradient(circle at 90% 18%, color-mix(in srgb, #22d3ee 16%, transparent), transparent 50%),
+    linear-gradient(180deg, color-mix(in srgb, Canvas 92%, #090d16 8%), color-mix(in srgb, Canvas 86%, #111827 14%));
   color: CanvasText;
+  box-shadow:
+    inset 0 0 24px -6px color-mix(in srgb, #818cf8 55%, transparent),
+    inset 0 0 42px -12px color-mix(in srgb, #22d3ee 35%, transparent);
+  transition: box-shadow 0.25s ease;
+}
+
+.listing-panel:has(#previewTimer:not([hidden])) {
+  box-shadow:
+    inset 0 0 28px -4px color-mix(in srgb, #818cf8 75%, transparent),
+    inset 0 0 52px -8px color-mix(in srgb, #22d3ee 55%, transparent);
+  animation: panelEdgeGlow 2.2s ease-in-out infinite;
+}
+
+@keyframes panelEdgeGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 24px -6px color-mix(in srgb, #818cf8 55%, transparent),
+      inset 0 0 42px -12px color-mix(in srgb, #22d3ee 35%, transparent);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 32px -2px color-mix(in srgb, #818cf8 82%, transparent),
+      inset 0 0 58px -6px color-mix(in srgb, #22d3ee 62%, transparent);
+  }
 }
 
 .listing-panel h1 {
@@ -62,6 +95,7 @@ body {
 
 .listing-panel.unsupported-popup {
   width: 260px;
+  min-height: auto;
 }
 
 .unsupported-popup .review-card {
@@ -280,8 +314,8 @@ body {
   padding: 12px;
   border: 1px solid var(--panel-border);
   border-radius: 10px;
-  background: var(--panel-surface);
-  box-shadow: 0 8px 24px #00000026;
+  background: color-mix(in srgb, Canvas 92%, #1e293b 8%);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 14px -4px color-mix(in srgb, #818cf8 45%, transparent);
 }
 
 .settings-menu p {
@@ -296,6 +330,13 @@ body {
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   background: var(--panel-surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16), 0 0 12px -6px color-mix(in srgb, #818cf8 35%, transparent);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.review-card:hover {
+  border-color: color-mix(in srgb, #818cf8 55%, CanvasText 20%);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), 0 0 18px -4px color-mix(in srgb, #818cf8 50%, transparent);
 }
 
 .review-card h2 {
@@ -304,6 +345,7 @@ body {
   font-weight: 700;
 }
 
+#vehicleForm > h2,
 #vehicleForm .review-card-header h2,
 #reportSections .review-card-header h2 {
   font-size: 1.25rem;
@@ -645,6 +687,7 @@ body {
   background: CanvasText;
   color: Canvas;
   border-color: CanvasText;
+  box-shadow: 0 0 12px -2px color-mix(in srgb, #818cf8 60%, transparent);
 }
 
 .review-card button.confirm-action:not(:disabled):hover {
@@ -801,6 +844,16 @@ details {
 @media (prefers-reduced-motion: no-preference) {
   #previewSpinner[data-state="waiting"]:not([hidden]) {
     animation: preview-spin 0.85s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .listing-panel:has(#previewTimer:not([hidden])) {
+    animation: none;
+  }
+  .listing-panel,
+  .review-card {
+    transition: none;
   }
 }
 
