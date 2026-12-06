@@ -88,6 +88,19 @@ function renderSavedReportCards(report, container, prefix = "saved-") {
   } else {
     renderOlderSavedReport(report, container, prefix);
   }
+  const vehicleCard = container.querySelector(".snapshot-vehicleForm");
+  if (vehicleCard) {
+    let link = vehicleCard.querySelector(".snapshot-previewLink");
+    if (!link) {
+      const line = savedText(vehicleCard, "p", "");
+      line.className = "vehicle-listing-link";
+      savedLink(line, "Open original listing", report.vehicle.listingUrl);
+    } else {
+      link.href = savedReportUrl(report.vehicle.listingUrl);
+      link.hidden = !savedReportUrl(report.vehicle.listingUrl);
+    }
+  }
+  appendSavedDebug(report, container);
 }
 
 // Reports saved before layout snapshots still use the same cards and controls.
@@ -107,6 +120,7 @@ function renderOlderSavedReport(report, container, prefix) {
   }
   const car = report.vehicle;
   const vehicle = card("Vehicle details");
+  vehicle.classList.add("snapshot-vehicleForm");
   const fields = savedText(vehicle, "dl", "");
   fields.className = "vehicle-preview";
   for (const [name, value] of [["Year", car.year], ["Make", car.make], ["Model", car.model], ["Trim", car.trim || "N/A"],
@@ -121,7 +135,7 @@ function renderOlderSavedReport(report, container, prefix) {
     const item = savedText(list, "li", "");
     item.className = "issue-card";
     item.dataset.severity = "check";
-    savedText(item, "p", flag.name).className = "issue-name";
+    savedText(item, "p", flag.displayName || flag.name).className = "issue-name";
     savedText(item, "p", flag.message || "");
     savedText(item, "p", flag.evidence || "").className = "issue-quote";
     const question = savedText(item, "p", "");

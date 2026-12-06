@@ -18,6 +18,7 @@ let savedReportItems = [];
 let savedListRequest = 0;
 let selectingReports = false;
 let savedRegenerationRequest = 0;
+let lastSavedReportUpdate = null;
 const comparedReportIds = new Set();
 
 function savedText(parent, tag, text) {
@@ -87,15 +88,22 @@ function setSaveableReport(report) {
 }
 
 async function refreshGeneratedSavedReport(report) {
+  const update = { listingUrl: report.vehicle.listingUrl, postId: report.vehicle.postId, status: "Updating" };
+  lastSavedReportUpdate = update;
   try {
     // Capture the completed listing before any await can switch the live panel.
     const snapshot = captureSavedReport();
-    await savedReportMessage("refresh", { report: snapshot });
+    const result = await savedReportMessage("refresh", { report: snapshot });
+    update.status = result.updated === false ? "Skipped" : "Updated";
+    update.reason = result.reason || null;
     await loadSavedReports();
   } catch {
+    update.status = "Failed";
     if (saveableReport !== report) return;
     saveReportStatus.textContent = "Couldn’t update saved reports. Unsave and save again to retry.";
     saveReportStatus.classList.add("error");
+  } finally {
+    updateSavedReportDebug();
   }
 }
 
@@ -128,6 +136,34 @@ function updateBookmark() {
   bookmarkReport.title = !target ? "Open or generate a report to save it" : saved ? "Unsave report" : unsupported ? "This listing is not supported" : "Save report";
   updateSavedListingHome();
   if (savedView === "report") document.getElementById("savedReportsTitle").textContent = saved ? "Saved report" : "Report";
+  updateSavedReportDebug();
+}
+
+function updateSavedReportDebug() {
+  document.getElementById("savedReportDebug").textContent = JSON.stringify({
+    screen: savedView || "home", savedCount: savedReportItems.length,
+    selectedForComparison: [...comparedReportIds], bookmarkBusy,
+    displayedListing: bookmarkTarget()?.vehicle?.listingUrl || null,
+    lastSavedReportUpdate,
+    reports: savedReportItems.map((report) => ({ id: report.id, listingUrl: report.vehicle.listingUrl,
+      savedAt: report.savedAt, generationStartedAt: report.generationStartedAt, generatedAt: report.generatedAt,
+      hasLayout: Boolean(report.layout?.length), supported: supportedSavedVehicle(report.vehicle) }))
+  }, null, 2);
+}
+
+function appendSavedDebug(report, container) {
+  const debug = savedText(container, "div", "");
+  debug.className = "saved-report-debug";
+  debug.hidden = !debugMode.checked;
+  const group = savedText(debug, "details", "");
+  savedText(group, "summary", "Saved report data");
+  const { layout, ...data } = report;
+  savedText(group, "pre", JSON.stringify({ ...data, layoutCards: layout?.map((card) => card.attrs?.id || card.tag) || [] }, null, 2));
+}
+
+function updateSavedDebugVisibility() {
+  for (const section of document.querySelectorAll(".saved-report-debug")) section.hidden = !debugMode.checked;
+  updateSavedReportDebug();
 }
 
 function updateSavedListingHome() {
@@ -359,7 +395,16 @@ function renderSavedReports() {
     const actions = savedText(row, "div", "");
     actions.className = "panel-actions saved-report-actions";
     savedLink(actions, "Open listing", report.vehicle.listingUrl);
-    savedButton(actions, "Delete", () => editSavedReport("delete", { id: report.id }));
+    const remove = savedButton(actions, "", () => editSavedReport("delete", { id: report.id }));
+    remove.className = "remove-saved-report";
+    remove.setAttribute("aria-label", "Delete " + savedCarName(report));
+    remove.title = "Delete saved report";
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [key, value] of Object.entries({ viewBox: "0 0 24 24", width: "18", height: "18", fill: "none", stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) icon.setAttribute(key, value);
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    shape.setAttribute("d", "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7");
+    icon.append(shape);
+    remove.append(icon);
     savedList.append(row);
   }
   renderSavedComparison();
@@ -451,7 +496,6 @@ function renderSavedReportViewer() {
   if (report.vehicle.quickReport) savedText(savedViewer, "p", "1-Click report: vehicle details were selected automatically.");
   const actions = savedText(savedViewer, "div", "");
   actions.className = "panel-actions saved-report-actions saved-report-controls";
-  savedLink(actions, "Open original listing", report.vehicle.listingUrl);
   const regenerate = savedButton(actions, "Regenerate report", () => regenerateSavedReport(report));
   regenerate.className = "saved-report-regenerate";
   regenerate.disabled = true;

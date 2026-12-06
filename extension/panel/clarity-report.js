@@ -107,6 +107,8 @@ async function buildClarityReport(request, vehicle, observations) {
   }
   if (observations.length) {
     sentences.push("You also noted " + listWords(observations.map(midSentence)) + ".");
+  } else {
+    sentences.push("You haven’t added any observations.");
   }
 
   // Worded so it reads right whether a name is singular or plural ("fuel pump issues").

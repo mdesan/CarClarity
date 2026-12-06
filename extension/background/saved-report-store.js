@@ -44,10 +44,10 @@ async function changeSavedReports(message) {
     if (message.action === "refresh") {
       // Regeneration updates an existing bookmark; it never creates one or
       // brings back a report that the user deleted while work was running.
-      if (index < 0) return { reports, updated: false };
+      if (index < 0) return { reports, updated: false, reason: "Listing is not bookmarked" };
       const started = Date.parse(report.generationStartedAt || report.generatedAt);
       const previous = Date.parse(reports[index].generationStartedAt || reports[index].generatedAt);
-      if (Number.isFinite(started) && Number.isFinite(previous) && started < previous) return { reports, updated: false };
+      if (Number.isFinite(started) && Number.isFinite(previous) && started < previous) return { reports, updated: false, reason: "A newer generation is already saved" };
     } else if (index >= 0 && !message.replace) return { duplicate: true, reports };
     const saved = { ...report, id: index >= 0 ? reports[index].id : id, savedAt: new Date().toISOString() };
     if (new TextEncoder().encode(JSON.stringify(saved)).length > 250 * 1024) {
@@ -74,7 +74,7 @@ async function changeSavedReports(message) {
     throw new Error("Saved-report storage is full. Delete a report and try again.");
   }
   await chrome.storage.local.set({ [savedReportsKey]: reports });
-  return { reports };
+  return { reports, updated: message.action === "refresh" };
 }
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {

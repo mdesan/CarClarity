@@ -3,6 +3,14 @@ const redFlagStatus = document.getElementById("redFlagStatus");
 const redFlagDebug = document.getElementById("redFlagDebug");
 let redFlagRequest = 0;
 
+function missingDetailsList(evidence = "", question = false) {
+  const names = evidence.split(",").map((name) => name.trim()).filter(Boolean).map((name) => {
+    if (name === "VIN") return question ? "the VIN" : "a VIN";
+    return (question ? "the " : "") + name.toLowerCase();
+  });
+  return !names.length ? "the missing information" : names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+}
+
 function sellerQuestionForFlag(name, evidence) {
   const questions = {
     "Price may be a payment": "What is the full purchase price, including any required fees?",
@@ -15,7 +23,7 @@ function sellerQuestionForFlag(name, evidence) {
     "Unusually low price": "Why is the price this low, and does it represent the full purchase price?",
     "High asking price": "What explains the higher price compared with similar cars, and is it negotiable?"
   };
-  if (name === "Important details missing") return "Can you provide the missing details: " + evidence + "?";
+  if (name === "Important details missing") return "Could you provide " + missingDetailsList(evidence, true) + "?";
   return questions[name] || "Can you clarify this concern and provide any supporting records?";
 }
 
@@ -135,7 +143,8 @@ function checkListingRedFlags(vehicle, vinData, priceData) {
   if (!title || /^(?:unknown|n\/?a|unavailable)$/.test(title)) missing.push("Title status");
   if (!vehicle.vin) missing.push("VIN");
   record("Important details missing", missing.length && {
-    message: "These details weren’t provided. That alone doesn’t mean the listing is misleading.",
+    displayName: "Details to confirm",
+    message: "The listing doesn’t include " + missingDetailsList(missing.join(", ")) + ".",
     evidence: missing.join(", ")
   }, missing.length ? "Important listing details are missing; this alone does not mean the listing is misleading." : "Price, mileage, title status and VIN are present.");
 
@@ -192,9 +201,9 @@ async function showListingRedFlags(vehicle, vinData, priceLookup) {
       const card = document.createElement("li");
       card.className = "issue-card";
       card.dataset.severity = "check";
-      researchText(card, "p", flag.name).className = "issue-name";
+      researchText(card, "p", flag.displayName || flag.name).className = "issue-name";
       researchText(card, "p", flag.message);
-      researchText(card, "p", flag.evidence).className = "issue-quote";
+      if (flag.name !== "Important details missing") researchText(card, "p", flag.evidence).className = "issue-quote";
       const question = researchText(card, "p", "");
       researchText(question, "strong", "Ask the seller: ");
       question.append(flag.question);

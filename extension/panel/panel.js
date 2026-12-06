@@ -61,7 +61,7 @@ function showListingJson(listing, generate = false, retry = false) {
   const output = { ...listing };
   const { vehicle: confirmed, post, userIssues = [], quickReport, quickReportFromContext } = getConfirmations(listing);
   quickReportButton.parentElement.hidden = Boolean(
-    (confirmed && !confirmed.autoDetected) || quickReportFromContext
+    confirmed || quickReportFromContext
   );
   document.getElementById("quickReportWarning").hidden = !quickReport;
   // The report sections are built from the confirmed vehicle, so they wait for confirmation.
@@ -141,6 +141,11 @@ function showListingJson(listing, generate = false, retry = false) {
   }
   output.issuesVerified = issuesConfirmed;
   output.userAddedIssues = userIssues;
+  document.getElementById("modelMatchDebug").textContent = JSON.stringify({
+    catalog: output.catalogMatch || null,
+    finalVehicle: { year: output.year, make: output.make, model: output.model, trim: output.trim },
+    confirmed: Boolean(confirmed), automaticallyConfirmed: Boolean(confirmed?.autoDetected), matchingVin: Boolean(matchingVin)
+  }, null, 2);
   issueReview.show(confirmed ? post : null, userIssues);
   listingJson.textContent = JSON.stringify(output, null, 2);
 }
@@ -298,6 +303,7 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
   formatted.hidden = true;
   updateDebugVisibility();
   listingJson.textContent = "";
+  document.getElementById("modelMatchDebug").textContent = "";
   description.textContent = "";
   previewLink.hidden = true;
   showPreviewTimer(false);
@@ -404,6 +410,7 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
       details.append(row);
     }
     const listingData = listing.listingData;
+    listingData.catalogMatch = { listedModel: listing.listedModel || null, method: "Not matched", catalogModels: [] };
     previewLink.href = listingData.listingUrl;
     previewLink.hidden = false;
     // A different Craigslist URL can still refer to the same post ID.
@@ -430,6 +437,8 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
       decoded = await lastDecode;
       if (request !== latestRequest) return;
       if (decoded) {
+        listingData.catalogMatch.method = "VIN decode";
+        listingData.catalogMatch.selectedModel = decoded.model;
         activeVinData = decoded;
         const { specs, ...identity } = decoded;
         Object.assign(listingData, identity);
@@ -439,6 +448,7 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
             const models = await getVehicleModels(seller.year, seller.make);
             if (request !== latestRequest) return;
             seller.catalogModel = matchCatalogModel(seller.model, models)?.model || null;
+            listingData.catalogMatch.catalogModels = models.map((item) => item.Model_Name);
           } catch {
             // Leave the model comparison out if the seller model cannot be resolved.
           }
@@ -468,6 +478,10 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
             vehicleModels.append(option);
           }
           const match = matchCatalogModel(listing.listedModel || "", models);
+          Object.assign(listingData.catalogMatch, { catalogModels: models.map((item) => item.Model_Name),
+            selectedModel: match?.model || null, selectedTrim: match?.trim || null,
+            acceptedNames: match ? catalogModelKeys(match.model) : [],
+            method: match ? identityKey(listing.listedModel).startsWith(identityKey(match.model)) ? "Catalog name" : "Unique catalog alias" : "No unique match" });
           if (match) {
             listingData.sellerIdentity.catalogModel = match.model;
             Object.assign(listingData, match, { vehicleTitle: catalogVehicleTitle(listingData, match) });
@@ -477,6 +491,7 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
           }
         } catch {
           if (request !== latestRequest) return;
+          listingData.catalogMatch.method = "Catalog lookup unavailable";
           identitySource.textContent = "NHTSA’s model list is unavailable. Enter the model under Edit vehicle.";
         }
       }

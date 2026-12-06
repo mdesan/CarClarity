@@ -106,6 +106,7 @@
         </div>
         <p id="quickReportStatus" role="status"></p>
       </div>
+      <p class="vehicle-listing-link"><a id="previewLink" target="_blank" rel="noopener noreferrer" hidden>Open original listing</a></p>
     </form>
 
     <p id="reportPending" hidden>Confirm vehicle details to continue.</p>
@@ -273,8 +274,15 @@
       </section>
     </div>
 
-    <a id="previewLink" target="_blank" rel="noopener noreferrer" hidden>Open original listing</a>
     <div id="debugSections" hidden>
+    <details>
+      <summary>Saved reports and navigation</summary>
+      <pre id="savedReportDebug"></pre>
+    </details>
+    <details>
+      <summary>Vehicle name matching</summary>
+      <pre id="modelMatchDebug"></pre>
+    </details>
     <details>
       <summary>Listing red flag checks</summary>
       <pre id="redFlagDebug"></pre>

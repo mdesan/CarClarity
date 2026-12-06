@@ -31,6 +31,7 @@ function showUnavailableElements(section, messages = []) {
 
 function updateDebugVisibility() {
   debugSections.hidden = !debugMode.checked || document.getElementById("formatted").hidden;
+  if (typeof updateSavedDebugVisibility === "function") updateSavedDebugVisibility();
 }
 
 debugMode.checked = localStorage.getItem(debugModeKey) === "true";

@@ -60,6 +60,11 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   ` });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
+  const visualDir = process.env.CARCLARITY_VISUAL_DIR;
+  if (visualDir) fs.mkdirSync(visualDir, { recursive: true });
+  const visualShot = async name => {
+    if (visualDir) await page.screenshot({ path: path.join(visualDir, name + ".png"), fullPage: true });
+  };
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   let externalRequests = 0;
@@ -71,6 +76,7 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   const open = async () => {
     await page.goto(origin + "/panel/panel.html");
     await page.waitForFunction(() => document.getElementById("description").textContent.includes("Craigslist only"));
+    await page.evaluate(() => { window.testOriginalFindVehicle = findVehicle; });
   };
   const generate = async (postId, model = "Camry", price = 10000, lowConfidence = false) => {
     await page.evaluate(async ({ postId, model, price, lowConfidence }) => {
@@ -120,6 +126,13 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   await open();
   assert.equal(await page.locator("#bookmarkReport").isDisabled(), true);
   await generate("123");
+  await visualShot("panel");
+  if (visualDir) {
+    await page.setViewportSize({ width: 320, height: 900 });
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await visualShot("panel-narrow");
+    await page.setViewportSize({ width: 390, height: 900 });
+  }
   await bookmarkState(false);
   await toggleBookmark(true);
   assert.equal(storage["carclarity.savedReports"].length, 1);
@@ -134,6 +147,7 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   await toggleBookmark(true);
   await openLibrary();
   await page.waitForFunction(() => document.querySelectorAll("#savedReportsList > li").length === 2);
+  await visualShot("saved-list");
   assert.equal(await page.locator("#liveReportView").isVisible(), false);
   assert.equal(await page.locator("#bookmarkReport").isDisabled(), true);
   assert.equal(await page.locator("#savedReportsList input").count(), 0);
@@ -148,6 +162,12 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   assert.deepEqual(await page.locator("#savedReportViewer .review-card:not(.review-card-minimized) h2").evaluateAll(headings => headings.map(heading => heading.firstChild.textContent.trim())), ["Clarity report"]);
   assert.equal(await page.locator("#savedReportViewer #vehicleForm").count(), 0);
   assert.equal(await page.locator("#savedReportViewer .deal-scale").count(), 1);
+  await visualShot("saved-report");
+  if (visualDir) {
+    await page.emulateMedia({ colorScheme: "light" });
+    await visualShot("saved-report-light");
+    await page.emulateMedia({ colorScheme: "dark" });
+  }
   await page.locator("#savedReportViewer").getByRole("button", { name: "Expand Vehicle overview", exact: true }).click();
   assert.match(await page.locator("#savedReportViewer .snapshot-researchOverview").innerText(), /automatic transmission/);
   await page.locator("#savedReportViewer").getByRole("button", { name: "Minimize Vehicle overview", exact: true }).click();
@@ -176,6 +196,7 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   assert.match(await page.locator("#savedComparison details[open]").innerText(), /similar cars/);
   await page.locator("#savedComparison summary").first().click();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  await visualShot("comparison");
   if (process.env.CARCLARITY_SCREENSHOT) await page.locator("#savedReportsPanel").screenshot({ path: process.env.CARCLARITY_SCREENSHOT });
 
   await page.getByRole("button", { name: "Back to saved reports", exact: true }).click();
@@ -227,7 +248,9 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   assert.equal(await page.evaluate(() => testScrapes), 0);
   assert.equal(externalRequests, 0);
   assert.match(await page.locator("#savedReportViewer").innerText(), /\$9,500/);
-  assert.equal(await page.locator("#savedReportViewer").getByRole("link", { name: "Open original listing" }).isVisible(), true);
+  await page.locator("#savedReportViewer").getByRole("button", { name: "Expand Vehicle details", exact: true }).click();
+  assert.equal(await page.locator("#savedReportViewer .snapshot-vehicleForm").getByRole("link", { name: "Open original listing" }).isVisible(), true);
+  await page.locator("#savedReportViewer").getByRole("button", { name: "Minimize Vehicle details", exact: true }).click();
 
   await page.evaluate(() => {
     testListing = { details: [], listedModel: "Camry", listingData: { year: 2020, make: "Toyota", model: "Camry",
@@ -242,6 +265,7 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   const previousSavedAt = storage["carclarity.savedReports"][0].savedAt;
   await page.getByRole("button", { name: "Regenerate report", exact: true }).click();
   await page.waitForFunction(() => document.getElementById("clarityReportText").textContent.includes("$10,500"));
+  assert.equal(await page.locator("#quickReportButton").isVisible(), false);
   await page.waitForFunction(async () => (await readSavedTestStorage())["carclarity.savedReports"].find(report => report.vehicle.postId === "123")?.vehicle.askingPriceUsd === 10500);
   assert.equal(await page.evaluate(() => testScrapes), 1);
   assert.equal(storage["carclarity.savedReports"][0].vehicle.askingPriceUsd, 10500);
@@ -283,7 +307,7 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   assert.equal(await page.locator("#savedReportsList input").nth(2).isDisabled(), true);
   assert.equal(await page.locator("#savedReportsList img").count(), 0);
   assert.equal(await page.evaluate(() => Boolean(window.badSavedHtml)), false);
-  await page.locator("#savedReportsList").getByRole("button", { name: "Delete", exact: true }).first().click();
+  await page.locator("#savedReportsList .remove-saved-report").first().click();
   await page.waitForFunction(() => document.querySelectorAll("#savedReportsList > li").length === 2);
   assert.equal(storage["carclarity.savedReports"].length, 2);
   await page.getByRole("button", { name: "Back to home", exact: true }).click();
@@ -301,8 +325,12 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   });
   await page.waitForFunction(() => !document.getElementById("liveReportView").hidden && activeListing?.postId === "888");
   assert.equal(await page.locator("#savedReportsPanel").isVisible(), false);
+  assert.equal(await page.locator("#quickReportButton").isVisible(), true);
+  await visualShot("confirmation");
   await page.getByRole("button", { name: "1-Click Clarity Report", exact: true }).click();
   await page.waitForFunction(() => document.getElementById("clarityReportText").textContent.includes("$14,000"));
+  assert.equal(await page.locator("#quickReportButton").isVisible(), false);
+  await visualShot("quick-report");
   await bookmarkState(false);
   await toggleBookmark(true);
   assert.equal(await page.locator("#saveReportStatus").textContent(), "");
@@ -404,10 +432,66 @@ test("saved reports work in the panel, persist, compare and reuse a listing with
   });
   assert.equal(await page.locator("#savedReportViewer .review-card-toggle").count(), 7);
   assert.deepEqual(await page.locator("#savedReportViewer .review-card:not(.review-card-minimized) h2").evaluateAll(headings => headings.map(heading => heading.firstChild.textContent.trim())), ["Clarity report"]);
+  await page.locator(".panel-settings > summary").click();
+  await page.locator("#debugMode").check();
+  assert.equal(await page.locator("#savedReportViewer .saved-report-debug").isVisible(), true);
+  assert.match(await page.locator("#savedReportViewer .saved-report-debug pre").textContent(), /generationStartedAt|generatedAt/);
+  await page.locator("#debugMode").uncheck();
+  assert.equal(await page.locator("#savedReportViewer .saved-report-debug").isVisible(), false);
   await page.evaluate(() => setSaveableReport({ vehicle: { year: 2020, make: "Toyota", model: "Camry", listingUrl: "https://example.com/car/123" }, summary: "Unsupported test" }));
   await page.evaluate(() => setSavedView(null));
   assert.equal(await page.locator("#bookmarkReport").isDisabled(), true);
   if (process.env.CARCLARITY_SCREENSHOT) await page.screenshot({ path: process.env.CARCLARITY_SCREENSHOT, fullPage: true });
+  await page.evaluate(() => {
+    setSavedView(null);
+    const listing = { tabId: 1, listingUrl: "https://newyork.craigslist.org/cto/d/test/2222.html", postId: "2222",
+      year: 2020, make: "Toyota", model: "Camry", mileageMiles: 100000, askingPriceUsd: 10000, sellerSpecs: {}, sellerDescription: "" };
+    activeListing = listing;
+    for (const autoDetected of [false, true]) {
+      confirmedByTab.set(1, { listingUrl: listing.listingUrl, vehicle: { year: 2020, make: "Toyota", model: "Camry", autoDetected } });
+      showListingJson(listing);
+      if (!quickReportButton.parentElement.hidden) throw new Error("Confirmed vehicles must hide 1-Click");
+    }
+    confirmedByTab.delete(1);
+    showListingJson(listing);
+    if (quickReportButton.parentElement.hidden) throw new Error("Unconfirmed vehicles must keep 1-Click available");
+  });
+  // The actual extraction and confirmation flow handles an omitted catalog prefix.
+  await page.evaluate(async () => {
+    testTab.url = "https://www.craigslist.org/view/d/white-plains-2014-subaru-crosstrek/hBGZCDMUu8Pw54FqA3B5Ut";
+    const template = document.createElement("template");
+    template.innerHTML = '<div class="breadcrumbs"><span class="category"><a href="/search/cta?cat=cto">cars</a></span></div>' +
+      '<div class="postingtitletext"><span id="titletextonly">2014 Subaru Crosstrek, manual</span><span class="price">$10,000</span></div>' +
+      '<div class="attrgroup"><span class="year">2014</span><span class="makemodel">subaru crosstrek premium</span>' +
+      '<span class="attr">odometer: 73,500</span><span class="attr">transmission: manual</span><span class="attr">type: SUV</span></div>' +
+      '<div id="postingbody">Manual transmission; A/C needs attention.</div><p class="postinginfo">post id: 8011037403</p>';
+    testListing = readCraigslistListing(1, template.content, testTab.url);
+    getVehicleModels = async () => ["Legacy", "Outback", "Forester", "Impreza", "XV CrossTrek", "BRZ", "B9 Tribeca"]
+      .map(Model_Name => ({ Model_Name, Make_Name: "SUBARU" }));
+    findVehicle = testOriginalFindVehicle;
+    requestIssues = async () => [];
+    await showListing();
+  });
+  assert.equal(await page.locator("#model").inputValue(), "XV CrossTrek");
+  assert.equal(await page.locator("#trim").inputValue(), "PREMIUM");
+  assert.equal(await page.locator("#vehicleForm .vehicle-listing-link a").getAttribute("href"),
+    "https://www.craigslist.org/view/d/white-plains-2014-subaru-crosstrek/hBGZCDMUu8Pw54FqA3B5Ut");
+  assert.equal(await page.locator("#liveReportView > a#previewLink").count(), 0);
+  await page.getByRole("button", { name: "Confirm vehicle", exact: true }).click();
+  await page.waitForFunction(() => document.getElementById("verificationStatus").textContent.includes("found in the NHTSA database"));
+  assert.equal(await page.evaluate(() => getConfirmations(activeListing).vehicle.model), "XV CrossTrek");
+  assert.match(await page.locator("#modelMatchDebug").textContent(), /Unique catalog alias/);
+  assert.match(await page.locator("#savedReportDebug").textContent(), /savedCount/);
+  if (visualDir) {
+    await page.locator(".panel-settings > summary").click();
+    await visualShot("settings");
+    await page.evaluate(() => { testTab.url = "https://example.com/vehicles/used-cars"; });
+    await page.setViewportSize({ width: 292, height: 390 });
+    await page.goto(origin + "/popup/unsupported.html");
+    await page.waitForFunction(() => document.getElementById("message").textContent.includes("example.com"));
+    await visualShot("unsupported");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  }
   assert.deepEqual(errors, []);
   assert.equal(externalRequests, 0);
 });

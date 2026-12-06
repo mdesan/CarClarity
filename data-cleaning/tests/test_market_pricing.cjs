@@ -470,8 +470,11 @@ test("seller questions belong to triggered red flags and name the missing detail
   const missing = ctx.checkListingRedFlags({ ...complete, vin: null, sellerSpecs: {} }, null, null).flags;
   assert.equal(missing.length, 1);
   assert.equal(missing[0].name, "Important details missing");
-  assert.match(missing[0].question, /Title status, VIN/);
-  assert.match(missing[0].message, /doesn’t mean.*misleading/);
+  assert.equal(missing[0].question, "Could you provide the title status and the VIN?");
+  assert.equal(missing[0].message, "The listing doesn’t include title status and a VIN.");
+  const vinOnly = ctx.checkListingRedFlags({ ...complete, vin: null }, null, null).flags[0];
+  assert.equal(vinOnly.question, "Could you provide the VIN?");
+  assert.equal(vinOnly.displayName, "Details to confirm");
   const payment = ctx.checkListingRedFlags({ ...complete, sellerDescription: "$500 down payment" }, null, null).flags;
   assert.match(payment.find(flag => flag.name === "Price may be a payment").question, /full purchase price/);
   for (const flag of [...missing, ...payment]) assert.equal(typeof flag.question, "string");

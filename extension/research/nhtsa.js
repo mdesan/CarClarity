@@ -25,18 +25,31 @@ async function fetchVehicleModels(year, make) {
   return data.Results.filter((item) => item.Model_Name && identityKey(item.Make_Name) === identityKey(make));
 }
 
+function catalogModelKeys(name) {
+  const shortName = name.replace(/^Model\s+(?=[a-z0-9]{1,2}$)/i, "").replace(/[-\s]+Class$/i, "");
+  const keys = [identityKey(name), identityKey(shortName)];
+  // A catalog can prefix a descriptive model name with a short letter code.
+  // Numeric models and generic labels are not descriptive-name aliases.
+  const descriptive = shortName.match(/^[a-z]{1,2}[-\s]+([a-z]{3,}(?:[-\s]+[a-z]{3,})*)$/i)?.[1];
+  if (descriptive && !/^(?:class|series|sport|hybrid|electric|truck|sedan|suv|van|wagon)$/i.test(descriptive)) {
+    keys.push(identityKey(descriptive));
+  }
+  return [...new Set(keys)];
+}
+
+function catalogModelsNamed(name, models) {
+  const key = identityKey(name);
+  const exact = models.filter((item) => identityKey(item.Model_Name) === key);
+  return exact.length ? exact : models.filter((item) => catalogModelKeys(item.Model_Name).includes(key));
+}
+
 function matchCatalogModel(listedModel, models) {
   let best = [];
   let prefix = "";
   let end = 0;
   for (const word of listedModel.matchAll(/[a-z0-9]+/gi)) {
     prefix += word[0].toLowerCase();
-    const exact = models.filter((item) => identityKey(item.Model_Name) === prefix);
-    const matches = exact.length ? exact : models.filter((item) => {
-      // Some sellers omit a catalog prefix such as "Model" or a suffix such as "-Class".
-      const shortName = item.Model_Name.replace(/^Model\s+(?=[a-z0-9]{1,2}$)/i, "").replace(/[-\s]+Class$/i, "");
-      return identityKey(shortName) === prefix;
-    });
+    const matches = catalogModelsNamed(prefix, models);
     if (matches.length) {
       best = matches;
       end = word.index + word[0].length;
@@ -65,10 +78,11 @@ async function findVehicle(year, make, model) {
   if (!models.length) {
     return { error: "NHTSA couldn’t find that make for " + year + ". Check the year and make spelling." };
   }
-  const match = models.find((item) => identityKey(item.Model_Name) === identityKey(model));
-  if (!match) {
+  const matches = catalogModelsNamed(model, models);
+  if (new Set(matches.map((item) => identityKey(item.Model_Name))).size !== 1) {
     return { error: "NHTSA couldn’t find that model for " + year + " " + models[0].Make_Name + ". Check the model name." };
   }
+  const match = matches[0];
   return { year, make: match.Make_Name, model: match.Model_Name };
 }
 
