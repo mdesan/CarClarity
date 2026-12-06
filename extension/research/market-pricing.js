@@ -7,6 +7,10 @@ function priceModelKey(value) {
   return priceIdentity(String(value || "").replace(/^model\s+/i, "").replace(/[-\s]+class$/i, ""));
 }
 
+function priceMakeKey(value) {
+  return priceIdentity(value).replace(/(?:automotive|motors|motorcompany|motorcorporation|incorporated|inc|ltd|limited|llc)$/, "");
+}
+
 function pricePercentile(values, fraction) {
   if (!values.length) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -37,6 +41,26 @@ function priceTrim(value) {
     .match(/[a-z0-9]+/)?.[0] || "";
 }
 
+function priceModelOptions(vehicle) {
+  const names = vehicle.trim ? [vehicle.model + " " + vehicle.trim,
+    vehicle.model + " " + priceTrim(vehicle.trim), vehicle.model] : [vehicle.model];
+  return [...new Set(names.map(priceModelKey))];
+}
+
+function priceBody(value) {
+  const text = String(value || "").toLowerCase();
+  if (/suv|sport.utility|crossover/.test(text)) return "suv";
+  if (/mini.?van/.test(text)) return "minivan";
+  if (/convertible|cabriolet/.test(text)) return "convertible";
+  if (/hatchback|liftback/.test(text)) return "hatchback";
+  if (/sedan|saloon/.test(text)) return "sedan";
+  if (/coupe/.test(text)) return "coupe";
+  if (/wagon/.test(text)) return "wagon";
+  if (/pickup|^truck$/.test(text)) return "pickup";
+  if (/van/.test(text)) return "van";
+  return "";
+}
+
 function comparablePreferences(vehicle, vinData) {
   const specs = vinData?.specs || {};
   const seller = vehicle.sellerSpecs || {};
@@ -50,7 +74,7 @@ function comparablePreferences(vehicle, vinData) {
     transmission: /manual/i.test(specs.transmission || seller.transmission || "") &&
       !/auto/i.test(specs.transmission || seller.transmission || "") ? "manual" :
       /auto|cvt/i.test(specs.transmission || seller.transmission || "") ? "automatic" : "",
-    body: String(seller.bodyStyle || "").toLowerCase()
+    body: priceBody(specs.bodyStyle) || priceBody(seller.bodyStyle)
   };
 }
 
@@ -83,49 +107,67 @@ function selectComparableListings(rows, vehicle, vinData, vehicleHash = "") {
   const hasMileage = Number.isFinite(mileage) && mileage >= 0;
   const model = priceModelKey(vehicle.model);
   const diagnostics = { preferences, rejected: {}, stages: [] };
+  if (!Number.isInteger(vehicle.year) || vehicle.year < 1984 || vehicle.year > new Date().getFullYear() + 1 || !model) {
+    diagnostics.reason = "A supported model year and model are required.";
+    return { match: null, diagnostics };
+  }
+  const options = priceModelOptions(vehicle).filter((key) => key !== model);
+  const specificModel = options.find((key) => rows.some((row) => priceModelKey(row.model) === key));
+  diagnostics.configurationModel = specificModel || model;
+  function matchesTrim(row) {
+    if (specificModel && priceModelKey(row.model) === specificModel) return true;
+    return priceTrim(row.trim) === preferences.trim;
+  }
   function reject(reason) {
     diagnostics.rejected[reason] = (diagnostics.rejected[reason] || 0) + 1;
     return false;
   }
   const candidates = rows.filter((row) => {
-    if (priceModelKey(row.model) !== model) return false;
+    const rowModel = priceModelKey(row.model);
+    if (specificModel) {
+      if (rowModel !== specificModel && !(rowModel === model && matchesTrim(row))) return false;
+    } else if (rowModel !== model) return false;
     if (String(row.id) === String(vehicle.postId) || (vehicleHash && row.vehicleHash === vehicleHash)) return reject("sameListingOrVin");
     if (Math.abs(row.year - vehicle.year) > 1) return reject("modelYear");
-    if (!(row.price >= 500 && row.price <= 200000 && row.mileage >= 0 && row.mileage <= 500000)) return reject("invalidNumbers");
+    if (!Number.isInteger(row.year) || !Number.isFinite(row.price) || !Number.isFinite(row.mileage) ||
+        !(row.price >= 500 && row.price <= 200000 && row.mileage >= 0 && row.mileage <= 500000)) return reject("invalidNumbers");
     // Never knowingly mix gasoline, hybrid, diesel and electric configurations.
     if (preferences.fuel && row.fuel && row.fuel !== preferences.fuel) return reject("fuel");
     if (preferences.drive && row.drive && priceDrive(row.drive) && priceDrive(row.drive) !== preferences.drive) return reject("drive");
     if (preferences.transmission && row.transmission && row.transmission !== "other" && row.transmission !== preferences.transmission) return reject("transmission");
-    if (preferences.body && row.body && row.body !== "other" && row.body !== preferences.body) return reject("body");
+    if (preferences.body && priceBody(row.body) && priceBody(row.body) !== preferences.body) return reject("body");
     return true;
   });
   const mileageAssessment = assessModelMileage(candidates, vehicle);
   diagnostics.mileageAssessment = mileageAssessment;
-  // Start close. Broader searches are deliberately visible as lower confidence.
-  const stages = hasMileage ? [[0, 20000], [0, 35000], [0, 50000], [1, 25000], [1, 50000]] : [[0, null], [1, null]];
-  let selection = [];
-  let stage;
-  for (const [yearGap, mileageWindow] of stages) {
-    const found = candidates.filter((row) => Math.abs(row.year - vehicle.year) <= yearGap &&
-      (!hasMileage || Math.abs(row.mileage - mileage) <= mileageWindow));
-    diagnostics.stages.push({ yearGap, mileageWindow, count: found.length });
-    if (found.length > selection.length) {
-      selection = found;
-      stage = { yearGap, mileageWindow };
+  const exactStages = hasMileage ? [[0, 20000], [0, 35000], [0, 50000]] : [[0, null]];
+  const nearbyStages = hasMileage ? [[1, 25000], [1, 50000]] : [[1, null]];
+  const sameTrim = preferences.trim ? candidates.filter(matchesTrim) : [];
+  const searches = preferences.trim ? [
+    { rows: sameTrim, stages: exactStages, trimMatched: true },
+    { rows: candidates, stages: exactStages, trimMatched: false },
+    { rows: sameTrim, stages: nearbyStages, trimMatched: true },
+    { rows: candidates, stages: nearbyStages, trimMatched: false }
+  ] : [{ rows: candidates, stages: exactStages }, { rows: candidates, stages: nearbyStages }];
+  let chosen = null;
+  for (const search of searches) {
+    let sample = null;
+    for (const [yearGap, mileageWindow] of search.stages) {
+      const found = search.rows.filter((row) => Math.abs(row.year - vehicle.year) <= yearGap &&
+        (!hasMileage || Math.abs(row.mileage - mileage) <= mileageWindow));
+      const stage = { yearGap, mileageWindow, trimMatched: Boolean(search.trimMatched) };
+      diagnostics.stages.push({ ...stage, count: found.length });
+      if (!sample || found.length > sample.rows.length) sample = { rows: found, stage };
+      if (found.length >= 8) break;
     }
-    if (found.length >= 8) {
-      selection = found;
-      stage = { yearGap, mileageWindow };
-      break;
-    }
+    if (!chosen || sample.rows.length > chosen.rows.length) chosen = sample;
+    if (sample.rows.length >= 8) { chosen = sample; break; }
   }
+  let selection = chosen?.rows || [];
+  const stage = chosen?.stage;
   if (!selection.length) return { match: null, diagnostics, mileageAssessment };
   const warnings = [];
-  if (preferences.trim) {
-    const sameTrim = selection.filter((row) => priceTrim(row.trim) === preferences.trim);
-    if (sameTrim.length >= 8) selection = sameTrim;
-    else warnings.push("not enough listings for the exact trim; other trims are included");
-  }
+  if (preferences.trim && !stage.trimMatched) warnings.push("not enough listings for the exact trim; other trims are included");
   // Up to 40 nearest odometers prevent a large, distant sample dominating.
   selection.sort((a, b) => Math.abs(a.year - vehicle.year) - Math.abs(b.year - vehicle.year) ||
     (hasMileage ? Math.abs(a.mileage - mileage) - Math.abs(b.mileage - mileage) : 0) || String(a.id).localeCompare(String(b.id)));
@@ -173,7 +215,10 @@ function dealGaugePosition(result) {
 }
 
 function rateAskingPrice(askingPrice, comparisonPrice, estimatedRange) {
-  if (!Number.isFinite(askingPrice) || askingPrice <= 0 || !estimatedRange || !(comparisonPrice > 0)) return null;
+  if (!Number.isFinite(askingPrice) || askingPrice <= 0 || !Number.isFinite(comparisonPrice) || comparisonPrice <= 0 ||
+      !estimatedRange || !Number.isFinite(estimatedRange.min) || !Number.isFinite(estimatedRange.max) ||
+      estimatedRange.min <= 0 || estimatedRange.max <= estimatedRange.min ||
+      comparisonPrice < estimatedRange.min || comparisonPrice > estimatedRange.max) return null;
   const highPriceCutoff = Math.round(estimatedRange.max + comparisonPrice * 0.075);
   const rating = askingPrice < estimatedRange.min ? "Below band" : askingPrice <= estimatedRange.max ? "Within band" :
     askingPrice <= highPriceCutoff ? "Above band" : "Well above band";

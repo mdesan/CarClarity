@@ -11,6 +11,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from datetime import date, timedelta
+from functools import lru_cache
 from pathlib import Path
 
 
@@ -59,11 +60,94 @@ def resolve_model(text, catalog):
     return best
 
 
+@lru_cache(maxsize=128)
+def shortened_models(names):
+    # Derive abbreviations from catalog words, not a list of brand exceptions.
+    aliases = defaultdict(set)
+    for name in names:
+        words = re.findall(r"[a-z0-9]+", name.lower())
+        forms = [words[start:] for start in range(1, len(words))]
+        forms += [words[:index] + words[index + 1:] for index in range(len(words))]
+        for form in forms:
+            alias = "".join(form)
+            if len(alias) >= 3 and alias not in MAKE_ALIASES:
+                aliases[alias].add(name)
+    return aliases
+
+
+def short_model_matches(text, catalog):
+    aliases = shortened_models(tuple(sorted(catalog)))
+    prefix = ""
+    best = (set(), "")
+    for word in re.finditer(r"[a-z0-9]+", text.lower()):
+        prefix += word[0]
+        if prefix in aliases:
+            best = (aliases[prefix], text[word.end():].strip())
+    return best
+
+
+def headline_model(title, make, catalog):
+    words = list(re.finditer(r"[a-z0-9]+", title.lower()))
+    if not words:
+        return None
+    start = 1 if re.fullmatch(r"(?:19|20)\d{2}", words[0][0]) else 0
+    if start >= len(words):
+        return None
+    # A headline can begin with the model, or with the make then model.
+    match = resolve_model(title[words[start].start():], catalog)
+    if match:
+        return match
+    prefix = ""
+    for word in words[start:start + 4]:
+        prefix += word[0]
+        if MAKE_ALIASES.get(prefix, prefix) == make:
+            return resolve_model(title[word.end():].strip(), catalog)
+    return None
+
+
+def resolve_listing_model(text, title, make, catalog, year=None):
+    headline_year = re.match(r"^\W*((?:19|20)\d{2})\b", title)
+    if year and headline_year and int(headline_year[1]) != year:
+        return None
+    alternatives = re.split(r"\s*(?:/|\bor\b)\s*", text, flags=re.I)
+    if len(alternatives) > 1:
+        named_models = set()
+        for part in alternatives:
+            match = resolve_model(part, catalog)
+            if match:
+                named_models.add(match[0])
+        if len(named_models) > 1:
+            return None
+    exact = resolve_model(text, catalog)
+    headline = headline_model(title, make, catalog)
+    if exact:
+        if headline and headline[0] != exact[0]:
+            # A more specific headline can refine a bare family name.
+            base = re.findall(r"[a-z0-9]+", exact[0].lower())
+            specific = re.findall(r"[a-z0-9]+", headline[0].lower())
+            if not trim_key(exact[1]) and specific[:len(base)] == base:
+                return headline
+            return None
+        return (exact[0], exact[1] or (headline[1] if headline else ""))
+    candidates, remainder = short_model_matches(text, catalog)
+    if headline:
+        if not candidates or headline[0] in candidates:
+            return headline[0], remainder or headline[1]
+        return None
+    if len(candidates) == 1:
+        return next(iter(candidates)), remainder
+    return None
+
+
 def trim_key(text):
     # Configuration words belong in their own fields, not in the trim comparison.
     text = re.sub(r"\b(?:hybrid|plug.in|awd|fwd|rwd|4wd|4x4|4matic|gas|diesel|electric)\b", " ", text.lower())
     words = re.findall(r"[a-z0-9]+", text)
-    return words[0] if words and not re.fullmatch(r"\d+(?:dr|d|cyl)?|sedan|coupe|convertible|suv|hatchback|wagon|pickup|truck|automatic|manual|clean|excellent|like|new", words[0]) else ""
+    stop_words = {"sedan", "coupe", "convertible", "suv", "hatchback", "wagon", "pickup", "truck",
+                  "automatic", "manual", "clean", "excellent", "like", "new", "good", "great", "low",
+                  "mileage", "miles", "only", "runs", "drives", "sale", "for", "with", "loaded",
+                  "warranty", "financing", "condition", "nice", "well", "maintained", "call"}
+    return words[0] if words and not words[0][0].isdigit() and words[0] not in stop_words else ""
 
 
 def normalize_row(raw, catalog, earliest, latest):
@@ -86,11 +170,15 @@ def normalize_row(raw, catalog, earliest, latest):
         return None, "unreliable_odometer"
     if raw.get("type", "").lower() in ("bus", "offroad"):
         return None, "unsupported_body"
+    commercial = r"\b(?:box truck|dump truck|tow truck|flatbed|semi[- ]truck|tractor[- ]trailer|commercial truck|cargo van|chassis cab|cab and chassis|motorhome|school bus)\b"
+    advertised_title = re.split(r"\b(?:trade for|trades? welcome|will trade|swap for)\b", title, flags=re.I)[0]
+    if re.search(commercial, raw.get("model", "") + " " + advertised_title, re.I):
+        return None, "unsupported_body"
     make = MAKE_ALIASES.get(key(raw.get("manufacturer", "")), key(raw.get("manufacturer", "")))
     text = raw.get("model", "").strip()
     if not make or make not in catalog:
         return None, "unknown_make"
-    match = resolve_model(text, catalog[make])
+    match = resolve_listing_model(text, title, make, catalog[make], year)
     if not match:
         return None, "unresolved_model"
     model, remainder = match
@@ -164,6 +252,7 @@ def build_bundle(source, catalog_path, output):
         "builtAt": latest.isoformat(), "dateRange": [min(dates), max(dates)],
         "fields": FIELDS, "files": files, "listingCount": sum(map(len, groups.values())),
         "quality": dict(counts), "method": "Same model/year and similar mileage; median and 25th–75th percentiles",
+        "modelMatching": "Catalog names, unambiguous shorthand, and consistent headline identities",
         "methodUrl": "https://www.itl.nist.gov/div898/software/dataplot/refman2/auxillar/iqrange.htm",
         "titleAdjustment": False,
     }

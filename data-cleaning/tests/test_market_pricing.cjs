@@ -61,6 +61,70 @@ test("exact trims are preferred and unknown trim fallbacks are disclosed", () =>
   assert.ok(context.selectComparableListings(listings(), { ...vehicle, trim: "XSE" }).match.lowConfidence);
 });
 
+test("trim search looks beyond the nearest mixed-trim group before falling back", () => {
+  const nearbyOtherTrim = listings(25, { mileage: 100000, trim: "le", price: 10000 });
+  const sameTrim = listings(22, { mileage: 125000, trim: "xse", price: 20000 });
+  const result = context.selectComparableListings([...nearbyOtherTrim, ...sameTrim], { ...vehicle, trim: "XSE" });
+  assert.equal(result.match.averagePriceUsd, 20000);
+  assert.equal(result.match.listingCount, 22);
+  assert.equal(result.diagnostics.selection.stage.trimMatched, true);
+  assert.equal(result.diagnostics.selection.stage.mileageWindow, 35000);
+  assert.ok(!result.match.warnings.some((warning) => warning.includes("other trims")));
+  assert.ok(result.match.lowConfidence); // A remaining mileage gap is still disclosed.
+});
+
+test("a closer sample is not widened just to remove a small-sample warning", () => {
+  const rows = [...listings(8, { mileage: 100000 }), ...listings(14, { mileage: 121000 })];
+  const result = context.selectComparableListings(rows, vehicle);
+  assert.equal(result.match.listingCount, 8);
+  assert.equal(result.match.lowConfidence, true);
+  assert.equal(result.diagnostics.selection.stage.yearGap, 0);
+  assert.equal(result.diagnostics.selection.stage.mileageWindow, 20000);
+});
+
+test("exact model year takes priority over a larger adjacent-year trim sample", () => {
+  const exact = listings(15, { mileage: 100000, trim: "le", price: 10000 });
+  const adjacent = listings(30, { year: 2021, mileage: 100000, trim: "xse", price: 20000 });
+  const result = context.selectComparableListings([...exact, ...adjacent], { ...vehicle, trim: "XSE" });
+  assert.equal(result.match.averagePriceUsd, 10000);
+  assert.equal(result.match.listingCount, 15);
+  assert.ok(result.match.warnings.some((warning) => warning.includes("other trims")));
+});
+
+test("known model-plus-trim variants select their own catalog records", () => {
+  for (const [model,trim,variant] of [["Civic","Si","Civic Si"], ["Civic","Type R","Civic Type R"], ["Prius","Prime","Prius Prime"]]) {
+    const fuel = trim === "Prime" ? "plug-in hybrid" : "gas";
+    const rows = [...listings(25,{model,price:10000,fuel}), ...listings(25,{model:variant,trim:"",price:20000,fuel})];
+    const input = {...vehicle,model,trim,sellerSpecs:{fuelType:fuel}};
+    const result = context.selectComparableListings(rows,input);
+    assert.equal(result.match.averagePriceUsd,20000);
+    assert.equal(result.diagnostics.selection.stage.trimMatched,true);
+    assert.ok(result.diagnostics.selection.rows.every(row=>row.model===variant));
+    const ordinary=context.selectComparableListings(rows,{...input,trim:null});
+    assert.ok(ordinary.diagnostics.selection.rows.every(row=>row.model===model));
+  }
+});
+
+test("equivalent body labels match, and VIN body style takes priority", () => {
+  const pickup=context.selectComparableListings(listings(25,{body:"pickup"}),
+    {...vehicle,sellerSpecs:{bodyStyle:"truck",fuelType:"gas"}});
+  assert.equal(pickup.match.listingCount,25);
+  const rows=[...listings(25,{body:"sedan",price:10000}),...listings(25,{body:"convertible",price:20000})];
+  const decoded=context.selectComparableListings(rows,vehicle,{specs:{bodyStyle:"Convertible/Cabriolet"}});
+  assert.equal(decoded.match.averagePriceUsd,20000);
+  assert.equal(context.priceBody("Sport Utility Vehicle (SUV)/Multi-Purpose Vehicle (MPV)"),"suv");
+  assert.equal(context.priceBody("Sedan/Saloon"),"sedan");
+});
+
+test("invalid inputs and malformed numeric rows cannot produce a price range", () => {
+  assert.equal(context.selectComparableListings(listings(),{...vehicle,year:5000}).match,null);
+  assert.equal(context.selectComparableListings(listings(25,{mileage:null}),vehicle).match,null);
+  assert.equal(context.selectComparableListings(listings(25,{price:"10000"}),vehicle).match,null);
+  for(const range of [{min:0,max:10000},{min:11000,max:9000},{min:NaN,max:12000},{min:10000,max:10000}]) {
+    assert.equal(context.rateAskingPrice(10000,10000,range),null);
+  }
+});
+
 test("title status does not affect the comparison", () => {
   const ordinary = context.selectComparableListings(listings(), vehicle).match;
   const rebuilt = context.selectComparableListings(listings(), { ...vehicle, sellerSpecs: { ...vehicle.sellerSpecs, titleStatus: "rebuilt" } }).match;
@@ -131,7 +195,7 @@ function panelContext({ listingFailure = false, forcarFailure = false, deferred 
   const elements = new Map();
   function element() {
     return { hidden: false, textContent: "", children: [], attributes: {}, dataset: {},
-      addEventListener() {}, setAttribute(key, value) { this.attributes[key] = value; },
+      addEventListener(event, handler) { this[event] = handler; }, setAttribute(key, value) { this.attributes[key] = value; },
       append(...children) { this.children.push(...children); },
       replaceChildren(...children) { this.children = children; } };
   }
@@ -166,6 +230,7 @@ test("panel loads individual comparables and exposes its method and debug record
   const result = await ctx.showDealBenchmark({ ...vehicle, askingPriceUsd: 11200 });
   assert.equal(result.match.source, "listings");
   assert.equal(elements.get("dealRating").hidden, false);
+  assert.equal(elements.get("dealDetails").hidden, false);
   assert.match(elements.get("dealMethod").textContent, /middle 50%/);
   assert.match(elements.get("forcarCalculation").textContent, /quartiles/);
   assert.equal(elements.get("dealRatingLabel").textContent, "Fair deal");
@@ -177,13 +242,46 @@ test("a missing individual source uses a clearly limited ForCar fallback", async
   const result = await ctx.showDealBenchmark({ ...vehicle, askingPriceUsd: 15000 });
   assert.equal(result.match.source, "forcar");
   assert.equal(elements.get("dealRating").hidden, true);
+  assert.equal(elements.get("dealDetails").hidden, true);
   assert.equal(elements.get("showDealRating").hidden, false);
   assert.match(elements.get("dealMethod").textContent, /No mileage or title discount/);
-  assert.equal(elements.get("dealConfidence").hidden, false);
+  assert.match(elements.get("dealBenchmarkStatus").textContent, /rough price estimate/);
+  assert.equal(elements.get("dealConfidence").hidden, true);
   assert.match(elements.get("dealConfidenceNote").textContent, /rough estimate/);
+  const range = elements.get("dealRange").textContent;
+  assert.match(range, /13,125.*16,875/);
+  elements.get("showDealRating").click();
+  assert.equal(elements.get("dealRating").hidden, false);
+  assert.equal(elements.get("dealDetails").hidden, false);
+  assert.equal(elements.get("dealConfidence").hidden, false);
+  assert.equal(elements.get("showDealRating").textContent, "Hide rating");
+  assert.equal(elements.get("dealRange").textContent, range);
+  elements.get("dealDetails").open = true;
+  elements.get("showDealRating").click();
+  assert.equal(elements.get("dealRating").hidden, true);
+  assert.equal(elements.get("dealDetails").hidden, true);
+  assert.equal(elements.get("dealDetails").open, false);
+  assert.equal(elements.get("dealConfidence").hidden, true);
+  assert.equal(elements.get("showDealRating").textContent, "Show me anyway");
   ctx.resetDealBenchmark();
   assert.equal(elements.get("dealConfidence").hidden, true);
   assert.equal(elements.get("dealConfidenceNote").textContent, "");
+});
+
+test("ForCar fallback resolves explicit variants and normalized names without downgrading to a base model", () => {
+  const {ctx}=panelContext();
+  const index=new Map();
+  for(const [year,model,price]of [[2020,"Civic",10000],[2020,"Civic Type R",30000],[2021,"GLB-Class",23000]]) {
+    const make=model.startsWith("Civic")?"Honda":"Mercedes-Benz";
+    index.set(ctx.marketKey(year,make,model),{year,make,model,averagePriceUsd:price,listingCount:30});
+  }
+  assert.equal(ctx.findMarketMatch(index,{year:2020,make:"Honda",model:"Civic",trim:"Type R"}).averagePriceUsd,30000);
+  assert.equal(ctx.findMarketMatch(index,{year:2021,make:"Mercedes-Benz",model:"GLB"}).model,"GLB-Class");
+  assert.equal(ctx.findMarketMatch(index,{year:2010,make:"Honda",model:"Civic",trim:"Type R"}),null);
+  index.set(ctx.marketKey(2020,"Mclaren","720S"),{year:2020,make:"Mclaren",model:"720S",averagePriceUsd:190000,listingCount:30});
+  assert.equal(ctx.findMarketMatch(index,{year:2020,make:"McLaren Automotive",model:"720S"}).model,"720S");
+  assert.equal(ctx.priceMakeKey("mclarenautomotive"),ctx.priceMakeKey("McLaren Automotive"));
+  assert.notEqual(ctx.priceMakeKey("BMW"),ctx.priceMakeKey("BMW Alpina"));
 });
 
 test("good-deal and unusually-low labels follow the displayed gauge color", () => {

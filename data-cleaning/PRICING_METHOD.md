@@ -24,7 +24,14 @@ The panel has a small visible credits footer for ForCar, Austin Reese/Kaggle,
 and the NIST statistical reference; full comparison details stay in the dropdown.
 
 The builder accepts supported catalog models from the existing ForCar bundle,
-using the longest matching model name to separate models from trim text.
+using the longest matching model name to separate models from trim text. It
+derives shorthand from catalog words (suffixes and a single omitted word),
+requires a unique model or a consistent full model at the start of the listing
+headline, and rejects conflicting explicit model names. A bare family name can
+be refined by a more specific headline. Missing model or trim fields can be
+recovered from that headline; generic sales wording is not treated as trim.
+Conflicting headline years and explicit alternative models are not silently
+combined. Commercial-body descriptions are excluded from passenger comparisons.
 It rejects missing required vehicle fields, years outside 1984–next year, prices
 outside $500–$200,000, mileage outside 0–500,000, explicitly broken/rolled-over
 odometers, buses/offroad vehicles, and payment headlines. These are application
@@ -41,13 +48,22 @@ cars; the count measures distinct observations after cleaning, not market size.
 ## Selecting comparable listings
 
 1. Match the canonical make/model and exclude this listing ID or matching VIN.
+   If a confirmed model plus trim exactly identifies a separate catalog model,
+   compare that variant (for example Civic + Type R) rather than the base model.
+   The ForCar fallback uses the same explicit variant and normalizes company
+   suffixes in make names. It does not invent a variant from a similar spelling.
 2. Reject known conflicts in fuel, drivetrain, transmission, and body style.
    Hybrid/plug-in/electric wording is checked before a seller's generic gas label.
-3. Start with the exact model year and mileage within 20,000 miles. If fewer
-   than eight match, try 35,000 and 50,000 miles, then adjacent years within
-   25,000 and 50,000 miles. Do not use more distant years in this primary method.
-4. Prefer the supplied trim when at least eight comparable trim records exist.
-   Otherwise include other trims and flag lower confidence.
+   Body-style synonyms are normalized; matching VIN body information takes
+   priority over seller body labels. Unknown labels do not become false conflicts.
+3. Search the exact model year within 20,000, 35,000 and 50,000 miles. Use the
+   nearest window supplying at least eight, or retain the largest smaller sample
+   for fallback. Do not widen a useful sample simply to remove a confidence warning.
+4. When trim is supplied, search same-trim/same-year records first, then other
+   trims in that exact year. Only if neither supplies eight records, try the
+   matching trim in adjacent years and finally other trims in adjacent years,
+   within 25,000 and 50,000 miles. Mixed trims and adjacent years are disclosed.
+   Larger sample counts never remove an existing mileage or configuration warning.
 5. Retain up to 40 nearest odometers, preferring the exact year. At least five
    records are required for the primary estimate. No extrapolated per-mile
    discount is applied.
@@ -152,6 +168,7 @@ Run these locally from the repository root:
 (cd data-cleaning && python3 -B -m unittest discover -s tests -v)
 node --test data-cleaning/tests/test_market_pricing.cjs
 node data-cleaning/evaluate_listing_market.cjs 1000
+node data-cleaning/check_market_release.cjs
 ```
 
 The evaluation deterministically selects advertisements by hashed listing ID,
@@ -161,3 +178,9 @@ and the fraction falling inside the displayed range, separately for stronger
 and limited samples. This checks consistency within the same snapshot, not
 accuracy against independent sold prices. The target asking price never enters
 the comparable-selection or range calculation.
+
+The release check covers every bundled make/model and supported ForCar fallback
+model, using its most represented year. It checks missing inputs, gauge
+boundaries, report/red-flag agreement, and explicit model/trim variants. It uses
+local data and a simulated DOM; it does not certify every model year or replace
+native Chrome/Edge rendering checks and live NHTSA/Gemini integration checks.

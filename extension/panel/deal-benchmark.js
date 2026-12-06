@@ -34,12 +34,15 @@ showDealRating.addEventListener("click", () => {
 
 function setDealRatingVisible(visible) {
   dealRating.hidden = !visible;
+  dealDetails.hidden = !visible;
+  if (!visible) dealDetails.open = false;
+  dealConfidence.hidden = !(visible && currentDealSummary?.lowConfidence);
   showDealRating.textContent = visible ? "Hide rating" : "Show me anyway";
   showDealRating.setAttribute("aria-expanded", String(visible));
 }
 
 function marketKey(year, make, model) {
-  return [year, identityKey(make), identityKey(model)].join(":");
+  return [year, priceMakeKey(make), identityKey(model)].join(":");
 }
 
 async function loadMarketIndex() {
@@ -71,7 +74,7 @@ async function loadListingMatch(vehicle, vinData) {
     });
   }
   const metadata = await listingIndexRequest;
-  const make = priceIdentity(vehicle.make);
+  const make = Object.keys(metadata.files).find((name) => priceMakeKey(name) === priceMakeKey(vehicle.make));
   const filename = metadata.files[make];
   if (!filename) return { match: null, metadata, diagnostics: { reason: "Make not present in the recent snapshot." } };
   const ageDays = Math.floor((Date.now() - Date.parse(metadata.dateRange[1])) / 86400000);
@@ -90,7 +93,7 @@ async function loadListingMatch(vehicle, vinData) {
     vehicleHash = [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 16);
   }
   const result = selectComparableListings(rows, vehicle, vinData, vehicleHash);
-  if (ageDays > 180) {
+  if (result.mileageAssessment && ageDays > 180) {
     result.mileageAssessment.usable = false;
     result.mileageAssessment.direction = null;
     result.mileageAssessment.reason = "Snapshot is more than six months old; model mileage check skipped.";
@@ -128,7 +131,15 @@ function showPriceSources(match, metadata) {
 }
 
 function findMarketMatch(index, vehicle) {
-  const { year, make, model } = vehicle;
+  const { year, make } = vehicle;
+  const records = [...index.values()].filter((row) => row && priceMakeKey(row.make) === priceMakeKey(make));
+  // A known catalog variant must not fall back to the cheaper base model.
+  let model;
+  for (const option of priceModelOptions(vehicle)) {
+    model = records.find((row) => priceModelKey(row.model) === option)?.model;
+    if (model) break;
+  }
+  if (!model) return null;
   const exact = index.get(marketKey(year, make, model));
   if (exact) return exact;
   for (const gap of [1, 2]) {
@@ -179,7 +190,6 @@ function renderDealRating(result, usd, lowConfidence) {
   dealRatingLabel.textContent = label;
   dealTakeaway.textContent = takeaway;
   dealCaution.hidden = !nearFairRange;
-  dealConfidence.hidden = !lowConfidence;
   dealConfidenceNote.textContent = lowConfidence ? "Limited comparable data. Treat this as a rough estimate." : "";
   dealRange.textContent = "Estimated price range " + usd.format(min) + "–" + usd.format(max);
   dealMileageAdjustment.hidden = !mileageDiscount;
@@ -309,7 +319,7 @@ async function loadDealBenchmark(vehicle, dealKey, vinData) {
         else if (rating.substantialGap) warnings.push("mileage differs substantially from the sample average");
       }
       renderDealRating(rating, usd, warnings.length > 0);
-      dealBenchmarkStatus.textContent = "";
+      dealBenchmarkStatus.textContent = warnings.length ? "Limited comparable data makes this a rough price estimate." : "";
       dealWarnings.hidden = !warnings.length;
       dealWarnings.textContent = warnings.length ? "Why confidence is low: " + warnings.join("; ") + "." : "";
     } else {

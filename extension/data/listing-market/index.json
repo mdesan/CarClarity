@@ -25,6 +25,8 @@
   ],
   "files": {
     "acura": "acura.json",
+    "alfaromeo": "alfaromeo.json",
+    "astonmartin": "astonmartin.json",
     "audi": "audi.json",
     "bmw": "bmw.json",
     "buick": "buick.json",
@@ -59,20 +61,21 @@
     "volkswagen": "volkswagen.json",
     "volvo": "volvo.json"
   },
-  "listingCount": 146704,
+  "listingCount": 145217,
   "quality": {
     "inputRows": 295451,
     "outside_supported_price_year_or_mileage": 21852,
-    "unresolved_model": 16535,
-    "unknown_make": 8235,
-    "duplicateVehicleRows": 74617,
+    "unsupported_body": 7605,
+    "unresolved_model": 13586,
+    "unknown_make": 7208,
+    "duplicateVehicleRows": 73131,
     "unreliable_odometer": 2438,
-    "unsupported_body": 677,
     "missing_or_invalid_numbers_or_date": 4049,
     "payment_in_headline": 537,
-    "duplicatePriceSpecRows": 19807
+    "duplicatePriceSpecRows": 19828
   },
   "method": "Same model/year and similar mileage; median and 25th\u201375th percentiles",
+  "modelMatching": "Catalog names, unambiguous shorthand, and consistent headline identities",
   "methodUrl": "https://www.itl.nist.gov/div898/software/dataplot/refman2/auxillar/iqrange.htm",
   "titleAdjustment": false
 }
