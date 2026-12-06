@@ -96,21 +96,26 @@ function issueCard(issue) {
   return card;
 }
 
-function goodSignCard(issue) {
+function sellerClaimCard(issue) {
   const card = document.createElement("li");
   card.className = "issue-card";
-  card.dataset.severity = "good";
+  card.dataset.severity = issue.severity === "minor" ? "good" : "check";
   addIssueText(card, "issue-name", issue.name);
+  addIssueText(card, "issue-severity", issue.status === "fixed" ? "Seller-reported repair" : "Seller’s claim");
   addIssueText(card, "issue-quote", "“" + issue.quote + "”");
   addIssueDetail(card, "What it means:", issue.meaning);
+  if (issue.severity !== "minor") addIssueDetail(card, "Why to verify:", issue.whyItMatters);
   addIssueDetail(card, "What to do:", issue.whatToDo);
   return card;
 }
 
-function renderIssues(allIssues, description, shownTitleProblem) {
+function groupSellerIssues(allIssues, description, shownTitleProblem) {
+  if (!Array.isArray(allIssues)) throw new Error("Seller analysis did not return an issue list.");
   // A quote the seller never wrote means Gemini made it up, so that item is dropped.
   const seller = comparableText(description);
   const verified = allIssues.filter((issue) => {
+    if (!issue || typeof issue.name !== "string" || typeof issue.quote !== "string" ||
+        !["current", "fixed", "fine"].includes(issue.status) || !Object.hasOwn(issueSeverities, issue.severity)) return false;
     const quote = comparableText(issue.quote);
     return quote && seller.includes(quote);
   });
@@ -120,19 +125,24 @@ function renderIssues(allIssues, description, shownTitleProblem) {
     return shownTitleProblem && text.includes("title") && text.includes(shownTitleProblem);
   };
   const issues = verified.filter((issue) => !repeatsTitleCard(issue));
-  const isGoodSign = (issue) => issue.status !== "current" && issue.severity === "minor";
+  // Severity describes what to verify; status says whether a problem exists now.
   const concerns = issues
-    .filter((issue) => !isGoodSign(issue))
+    .filter((issue) => issue.status === "current")
     .sort((a, b) => issueSeverities[a.severity].rank - issueSeverities[b.severity].rank);
-  const goodSigns = issues.filter(isGoodSign);
+  const claims = issues.filter((issue) => issue.status === "fine" || issue.status === "fixed");
+  return { verified, concerns, claims };
+}
 
-  listingIssuesStatus.textContent = verified.length
-    ? ""
-    : "The seller’s description doesn’t mention the car’s condition or history.";
+function renderIssues(allIssues, description, shownTitleProblem) {
+  const { verified, concerns, claims } = groupSellerIssues(allIssues, description, shownTitleProblem);
+
+  listingIssuesStatus.textContent = concerns.length || shownTitleProblem ? "" : verified.length
+    ? "No current problems identified. Verify the seller’s claims below."
+    : "No supported condition details were identified in the seller’s description.";
   listingIssuesList.append(...concerns.map(issueCard));
-  listingGoodSignsList.append(...goodSigns.map(goodSignCard));
-  listingGoodSigns.hidden = !goodSigns.length;
-  if (issues.length) listingIssuesNote.hidden = false;
+  listingGoodSignsList.append(...claims.map(sellerClaimCard));
+  listingGoodSigns.hidden = !claims.length;
+  if (concerns.length || claims.length) listingIssuesNote.hidden = false;
   return concerns;
 }
 

@@ -38,7 +38,7 @@ chrome.runtime.onInstalled.addListener(() => {
   });
   chrome.contextMenus.create({
     id: quickReportMenuId,
-    title: "One-click Clarity Report",
+    title: "1-Click Clarity Report",
     contexts: ["link"],
     documentUrlPatterns: ["https://*.craigslist.org/search/*", "https://*.craigslist.org/*/search/*"],
     targetUrlPatterns: [

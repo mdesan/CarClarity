@@ -114,20 +114,21 @@ function showListingJson(listing, generate = false, retry = false) {
     // A VIN that decodes to a different car cannot supply this report's specs.
     const researchInput = activeVinData && !matchingVin ? { ...output, vin: null } : output;
     showVehicleResearch(researchInput, matchingVin ? activeVinData : null);
-    const dealLookup = showDealBenchmark(output);
+    const dealLookup = showDealBenchmark(output, matchingVin ? activeVinData : null);
+    const redFlagLookup = showListingRedFlags(output, activeVinData, dealLookup);
     showListingIssues(output, retry);
     showRepairCosts(output, userIssues, issuesConfirmed || Boolean(quickReport), retry);
     if (reportReady && generate) {
-      clarityReportText.textContent = "Putting your report together…";
-      Promise.resolve(dealLookup).then(() => {
+      Promise.all([dealLookup, redFlagLookup]).then(([priceData, redFlags]) => {
         if (activeListing === listing && generation === reportGeneration && clarityChecklist.hidden) {
-          showClarityReport(output, userIssues);
+          showClarityReport(output, userIssues, priceData, redFlags);
         }
       });
     }
   } else {
     resetResearch();
     resetDealBenchmark();
+    resetListingRedFlags();
     resetListingIssues();
     resetRepairCosts();
   }
@@ -271,6 +272,7 @@ async function showListing() {
   resetRepairCosts();
   resetClarityReport();
   quickReportActions.hidden = true;
+  resetListingRedFlags();
   document.getElementById("quickReportWarning").hidden = true;
   setVehicleDetailsQuickMode(false);
   quickReportStatus.textContent = "";
@@ -376,6 +378,9 @@ async function showListing() {
       details.append(row);
     }
     const listingData = listing.listingData;
+    listingData.sellerIdentity = {
+      year: listingData.year, make: listingData.make, model: listing.listedModel || null
+    };
     const vin = listingData.vin;
     let decoded = null;
     if (vin) {
@@ -391,6 +396,16 @@ async function showListing() {
         activeVinData = decoded;
         const { specs, ...identity } = decoded;
         Object.assign(listingData, identity);
+        const seller = listingData.sellerIdentity;
+        if (seller.year && seller.make && seller.model) {
+          try {
+            const models = await getVehicleModels(seller.year, seller.make);
+            if (request !== latestRequest) return;
+            seller.catalogModel = matchCatalogModel(seller.model, models)?.model || null;
+          } catch {
+            // Leave the model comparison out if the seller model cannot be resolved.
+          }
+        }
       }
     }
 
@@ -417,6 +432,7 @@ async function showListing() {
           }
           const match = matchCatalogModel(listing.listedModel || "", models);
           if (match) {
+            listingData.sellerIdentity.catalogModel = match.model;
             Object.assign(listingData, match, { vehicleTitle: catalogVehicleTitle(listingData, match) });
             identitySource.textContent = "Craigslist vehicle details matched to the NHTSA model list.";
           } else {

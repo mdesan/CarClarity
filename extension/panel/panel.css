@@ -181,7 +181,8 @@ body {
 }
 
 #quickReportActions .panel-actions,
-#clarityReportCard h2 {
+#clarityReportCard h2,
+#dealAnalysis h2 {
   position: relative;
 }
 
@@ -292,6 +293,19 @@ body {
   text-align: center;
 }
 
+.deal-credits {
+  display: block;
+  margin-top: 12px;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  text-align: center;
+  color: GrayText;
+}
+
+.deal-credits a {
+  color: inherit;
+}
+
 #dealCaution {
   margin-top: 8px;
 }
@@ -302,6 +316,10 @@ body {
 
 #dealDetails summary {
   cursor: pointer;
+}
+
+#dealDetails:not([open]) > #dealComparisonContent {
+  display: none;
 }
 
 #dealBenchmarkRows {
@@ -327,13 +345,12 @@ body {
 .deal-arc {
   fill: none;
   stroke-width: 14;
-  stroke-dasharray: 25 75;
 }
 
-.deal-arc-below { stroke: #80868b; }
-.deal-arc-within { stroke: #30834b; stroke-dashoffset: -25; }
-.deal-arc-above { stroke: #bd891f; stroke-dashoffset: -50; }
-.deal-arc-high { stroke: #c34848; stroke-dashoffset: -75; }
+.deal-arc-below { stroke: #80868b; stroke-dasharray: 10 90; }
+.deal-arc-good { stroke: #30834b; stroke-dasharray: 35 65; stroke-dashoffset: -10; }
+.deal-arc-fair { stroke: #bd891f; stroke-dasharray: 30 70; stroke-dashoffset: -45; }
+.deal-arc-high { stroke: #c34848; stroke-dasharray: 25 75; stroke-dashoffset: -75; }
 
 #dealNeedle {
   stroke: CanvasText;
@@ -542,6 +559,7 @@ details {
 }
 
 #listingJson,
+#redFlagDebug,
 #researchJson,
 #forcarCalculation {
   white-space: pre-wrap;
