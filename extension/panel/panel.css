@@ -232,7 +232,8 @@ body {
   margin: 14px 0 0;
 }
 
-.vehicle-listing-link:has(a[hidden]) {
+.vehicle-listing-link:has(a[hidden]),
+#vehicleForm .vehicle-listing-link {
   display: none;
 }
 
