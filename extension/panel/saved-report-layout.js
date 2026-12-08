@@ -138,9 +138,12 @@ function renderOlderSavedReport(report, container, prefix) {
     savedText(item, "p", flag.displayName || flag.name).className = "issue-name";
     savedText(item, "p", flag.message || "");
     savedText(item, "p", flag.evidence || "").className = "issue-quote";
-    const question = savedText(item, "p", "");
-    savedText(question, "strong", "Ask the seller: ");
-    question.append(flag.question || sellerQuestionForFlag(flag.name, flag.evidence));
+    const ask = flag.question || sellerQuestionForFlag(flag.name, flag.evidence);
+    if (ask) {
+      const question = savedText(item, "p", "");
+      savedText(question, "strong", "Ask the seller: ");
+      question.append(ask);
+    }
   }
   if (!report.redFlags?.flags?.length) savedText(flags, "p", report.redFlags ? "No listing red flags detected." : "Listing checks were unavailable.");
   const issues = card("Vehicle issues");
