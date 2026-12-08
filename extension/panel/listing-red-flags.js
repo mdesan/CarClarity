@@ -21,10 +21,12 @@ function sellerQuestionForFlag(name, evidence) {
     "Unusually low mileage": "Do you have service or inspection records that confirm the low mileage?",
     "Repair needs checking": "What exactly needs repairing, and can the car be driven safely?",
     "Unusually low price": "Why is the price this low, and does it represent the full purchase price?",
-    "High asking price": "What explains the higher price compared with similar cars, and is it negotiable?"
+    "High asking price": "What explains the higher price compared with similar cars, and is it negotiable?",
+    // A heads-up for beginners, not something to ask the seller about.
+    "Manual transmission": null
   };
   if (name === "Important details missing") return "Could you provide " + missingDetailsList(evidence, true) + "?";
-  return questions[name] || "Can you clarify this concern and provide any supporting records?";
+  return name in questions ? questions[name] : "Can you clarify this concern and provide any supporting records?";
 }
 
 function checkListingRedFlags(vehicle, vinData, priceData) {
@@ -70,6 +72,20 @@ function checkListingRedFlags(vehicle, vinData, priceData) {
     message: titleMessages[title] || "Ask about the title history and confirm that the car can be transferred, registered, and insured.",
     evidence: titleMessages[title] ? "Seller title status: " + title : titleText
   }, titleConcern ? "A title concern was found in seller details or text." : "No explicit title concern found.");
+
+  // Not a problem with the car, but a manual is hard for a beginner to drive. The seller's Craigslist field wins,
+  // then the VIN, then clear phrases in the text ("owner's manual" and "manual windows" don't count).
+  const sellerTransmission = (vehicle.sellerSpecs?.transmission || "").trim();
+  const vinTransmission = vinData?.specs?.transmission || "";
+  const manual = sellerTransmission
+    ? (/manual/i.test(sellerTransmission) ? "Craigslist transmission: " + sellerTransmission.toLowerCase() : null)
+    : /manual/i.test(vinTransmission) && !/auto/i.test(vinTransmission) ? "VIN decode: " + vinTransmission
+    : evidence(/\b(?:manual transmission|stick shift|\d[- ]?speed manual|manual \d[- ]?speed|standard transmission)\b/i);
+  record("Manual transmission", manual && {
+    displayName: "Manual transmission (stick shift)",
+    message: "This car is listed as a manual. The driver presses a clutch pedal and shifts gears by hand, which takes practice to learn. It isn’t a problem with the car, but it isn’t beginner-friendly.",
+    evidence: manual
+  }, manual ? "The listing says the car has a manual transmission." : "No manual transmission found.");
 
   const seller = vehicle.sellerIdentity || {};
   const differences = [];
@@ -204,9 +220,11 @@ async function showListingRedFlags(vehicle, vinData, priceLookup) {
       researchText(card, "p", flag.displayName || flag.name).className = "issue-name";
       researchText(card, "p", flag.message);
       if (flag.name !== "Important details missing") researchText(card, "p", flag.evidence).className = "issue-quote";
-      const question = researchText(card, "p", "");
-      researchText(question, "strong", "Ask the seller: ");
-      question.append(flag.question);
+      if (flag.question) {
+        const question = researchText(card, "p", "");
+        researchText(question, "strong", "Ask the seller: ");
+        question.append(flag.question);
+      }
       redFlagList.append(card);
     }
     redFlagStatus.textContent = result.flags.length ? "" : "No listing red flags detected.";

@@ -91,7 +91,8 @@ async function buildClarityReport(request, vehicle, observations) {
       "Important details missing": "missing vehicle details",
       "Repair needs checking": "unclear repair needs",
       "Unusually low price": "an unusually low price",
-      "High asking price": "a high asking price"
+      "High asking price": "a high asking price",
+      "Manual transmission": "a manual transmission (stick shift)"
     };
     const names = request.redFlags.flags.map((flag) => descriptions[flag.name] || midSentence(flag.name));
     sentences.push(names.length ? "We flagged " + listWords(names) + " for a closer look." : "We didn’t detect any listing red flags in the available checks.");
