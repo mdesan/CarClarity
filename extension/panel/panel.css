@@ -363,6 +363,11 @@ body {
   font-weight: 700;
 }
 
+/* Quick summary shows only the Clarity report. A class is used because each card's script controls its own hidden state. */
+#reportSections.brief-report > .review-card:not(#clarityReportCard) {
+  display: none;
+}
+
 #vehicleForm > h2,
 #vehicleForm .review-card-header h2,
 #reportSections .review-card-header h2 {

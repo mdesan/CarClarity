@@ -8,9 +8,9 @@ quickReportButton.addEventListener("click", () => startQuickReport());
 function selectPreviewMode(saved, selection) {
   if (!selection || saved.previewModeToken === selection.token) return;
   saved.previewModeToken = selection.token;
-  saved.quickReportFromContext = Boolean(selection.quickReport);
   if (!selection.quickReport) {
     saved.quickReport = false;
+    delete saved.view;
     if (saved.vehicle?.autoDetected) delete saved.vehicle;
   }
 }
@@ -41,13 +41,13 @@ async function startQuickReport() {
         mileageMiles: listing.mileageMiles ?? null, autoDetected: true };
     }
     saved.quickReport = true;
+    saved.view = "brief";
     confirmedByTab.set(listing.tabId, saved);
     showVehicleMode(false, true);
     setStatus(verificationStatus, saved.vehicle.autoDetected
       ? "Vehicle found in the NHTSA database. Details selected automatically."
       : vehicleConfirmedMessage(saved.vehicle));
     quickReportStatus.textContent = "";
-    setVehicleDetailsQuickMode(true);
     const card = document.getElementById("clarityReportCard");
     setCardCollapsed(card, false);
     showListingJson(listing, true);

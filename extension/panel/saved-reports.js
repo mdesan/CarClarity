@@ -493,7 +493,7 @@ function renderSavedReportViewer() {
   renderedSavedReport = report;
   savedText(savedViewer, "h3", savedCarName(report));
   savedText(savedViewer, "p", metadata).className = "saved-report-metadata";
-  if (report.vehicle.quickReport) savedText(savedViewer, "p", "1-Click report: vehicle details were selected automatically.");
+  if (report.vehicle.quickReport && !report.vehicle.userVerified) savedText(savedViewer, "p", "1-Click report: vehicle details were selected automatically.");
   const actions = savedText(savedViewer, "div", "");
   actions.className = "panel-actions saved-report-actions saved-report-controls";
   const regenerate = savedButton(actions, "Regenerate report", () => regenerateSavedReport(report));
