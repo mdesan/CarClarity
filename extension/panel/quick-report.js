@@ -42,6 +42,8 @@ async function startQuickReport() {
     }
     saved.quickReport = true;
     saved.view = "brief";
+    // The quick summary skips the Observations step, so it counts as confirmed with whatever was added.
+    if (saved.post) saved.post = { ...saved.post, issuesVerified: true };
     confirmedByTab.set(listing.tabId, saved);
     showVehicleMode(false, true);
     setStatus(verificationStatus, saved.vehicle.autoDetected
