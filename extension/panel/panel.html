@@ -267,6 +267,22 @@
         <p id="similarListingsMessage"></p>
         <ul id="similarListingsLinks"></ul>
       </section>
+      <section id="chatCard" class="review-card" hidden>
+        <h2>💬 Ask about this car</h2>
+        <p>Have a question about this listing or your report? Ask here.</p>
+        <div id="chatSuggestions" class="panel-actions">
+          <button type="button">Is this a good price?</button>
+          <button type="button">What should I ask the seller?</button>
+          <button type="button">What should my mechanic check?</button>
+        </div>
+        <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" hidden></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" maxlength="500" placeholder="Type a question…" aria-label="Your question" autocomplete="off">
+          <button id="chatSend" class="confirm-action" type="submit">Send</button>
+        </form>
+        <p id="chatStatus" class="chat-note" role="status"></p>
+        <p class="chat-note">Answers are based on this listing. Always have a mechanic inspect the car.</p>
+      </section>
     </div>
 
     <div id="debugSections" hidden>
@@ -347,6 +363,7 @@
     <script src="saved-reports.js"></script>
     <script src="right-click-panel.js"></script>
     <script src="quick-report.js"></script>
+    <script src="chat.js"></script>
     <script src="panel.js"></script>
   </body>
 </html>

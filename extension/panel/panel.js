@@ -89,6 +89,8 @@ function showListingJson(listing, generate = false, retry = false) {
   reportSections.classList.toggle("brief-report", brief);
   // Shown once the summary finishes, so it doesn't look like a button that starts the report.
   showFullReport.hidden = true;
+  // The chat answers from the finished report, so it waits for it too.
+  resetChat();
   if (confirmed) setVehicleDetailsQuickMode(brief);
   reportPending.hidden = Boolean(confirmed);
   const issuesConfirmed = Boolean(post?.issuesVerified);
@@ -148,7 +150,9 @@ function showListingJson(listing, generate = false, retry = false) {
       Promise.all([dealLookup, redFlagLookup]).then(([priceData, redFlags]) => {
         if (activeListing === listing && generation === reportGeneration && clarityChecklist.hidden) {
           showClarityReport(output, userIssues, priceData, redFlags).then(() => {
-            if (brief && activeListing === listing && generation === reportGeneration) showFullReport.hidden = false;
+            if (activeListing !== listing || generation !== reportGeneration) return;
+            if (brief) showFullReport.hidden = false;
+            showChat(output, getConfirmations(listing));
           });
         }
       });
@@ -306,6 +310,7 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
   resetListingIssues();
   resetRepairCosts();
   resetClarityReport();
+  resetChat();
   quickReportActions.hidden = true;
   resetListingRedFlags();
   document.getElementById("quickReportWarning").hidden = true;

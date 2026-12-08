@@ -7,7 +7,7 @@ const savedLayoutAttributes = new Set(["id", "class", "hidden", "open", "role", 
   "cx", "cy", "r", "transform", "width", "height", "fill", "stroke", "stroke-width", "stroke-linecap",
   "stroke-linejoin", "type", "value", "selected", "disabled", "href", "data-severity"]);
 const savedLayoutControls = new Set(["vehicleFields", "confirmVehicle", "editVehicle", "quickReportActions",
-  "addIssueForm", "editIssues", "clarityChecklist", "clarityReportStatus", "generateReport", "retryReport"]);
+  "addIssueForm", "editIssues", "clarityChecklist", "clarityReportStatus", "generateReport", "retryReport", "chatCard"]);
 
 function captureSavedNode(node) {
   if (node.nodeType === 3) return node.textContent;

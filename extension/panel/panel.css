@@ -365,7 +365,7 @@ body {
 }
 
 /* Quick summary shows only the Clarity report. A class is used because each card's script controls its own hidden state. */
-#reportSections.brief-report > .review-card:not(#clarityReportCard) {
+#reportSections.brief-report > .review-card:not(#clarityReportCard):not(#chatCard) {
   display: none;
 }
 
@@ -642,6 +642,69 @@ body {
   stroke: CanvasText;
   stroke-width: 3;
   stroke-linecap: round;
+}
+
+/* Chat: the buyer's questions on the right, answers on the left, scrolling inside the card. */
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  margin-top: 12px;
+  overflow-y: auto;
+}
+
+.chat-messages[hidden] {
+  display: none;
+}
+
+.chat-message {
+  max-width: 85%;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 12px;
+  white-space: pre-wrap;
+}
+
+.chat-user {
+  align-self: flex-end;
+  border-bottom-right-radius: 4px;
+  background: CanvasText;
+  color: Canvas;
+}
+
+.chat-model {
+  align-self: flex-start;
+  border: 1px solid var(--panel-border);
+  border-bottom-left-radius: 4px;
+  background: var(--panel-background);
+}
+
+.chat-thinking {
+  color: var(--panel-muted);
+  font-style: italic;
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.review-card .chat-form input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.review-card .chat-form button {
+  margin-top: 0;
+}
+
+.chat-note {
+  margin: 6px 0 0;
+  color: var(--panel-muted);
+  font-size: 0.85rem;
 }
 
 .post-description {
