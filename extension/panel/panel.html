@@ -91,18 +91,12 @@
       </div>
       <p id="verificationStatus" role="status"></p>
       <div id="quickReportActions" hidden>
-        <div class="panel-actions">
-          <button id="quickReportButton" type="button">1-Click Clarity Report</button>
-          <span class="caution-tooltip">
-            <button type="button" class="caution-icon" aria-label="Quick report accuracy" aria-describedby="quickReportDisclaimer">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 3 22 21H2Z"></path>
-                <path d="M12 9v5"></path>
-                <circle cx="12" cy="17.5" r=".8" fill="currentColor" stroke="none"></circle>
-              </svg>
-            </button>
-            <span id="quickReportDisclaimer" role="tooltip">Quick reports use automatically detected details. Listings can be incomplete or inaccurate, so review the vehicle information before relying on the report.</span>
-          </span>
+        <div id="reportChoice" hidden>
+          <p>How would you like to see your report?</p>
+          <div class="panel-actions">
+            <button id="fullReportButton" class="confirm-action" type="button">Full detailed report</button>
+            <button id="quickReportButton" type="button">Quick summary</button>
+          </div>
         </div>
         <p id="quickReportStatus" role="status"></p>
       </div>
@@ -114,7 +108,7 @@
     <!-- Report sections. Shown only after the buyer confirms the vehicle (panel.js toggles #reportSections). -->
     <div id="reportSections" hidden>
       <section id="researchOverview" class="review-card" hidden>
-        <h2>📋 Vehicle overview</h2>
+        <h2>🔍 Vehicle overview</h2>
         <p id="researchStatus" role="status"></p>
         <p id="researchSpecs" class="overview-specs" hidden></p>
         <div id="researchFuelEconomy" hidden></div>
@@ -161,7 +155,7 @@
         <p id="vinRecallCheck"></p>
       </section>
       <section class="review-card">
-        <h2>📝 Observations</h2>
+        <h2>📝 Repair costs</h2>
         <p id="repairCostsHint" hidden>Add anything you noticed, then click Confirm issues to see repair estimates.</p>
         <section id="sellerIssues" hidden>
           <h3>Your observations</h3>
@@ -266,11 +260,28 @@
         <button id="generateReport" class="confirm-action" type="button" hidden>Generate report</button>
         <p id="clarityReportText" role="status"></p>
         <button id="retryReport" type="button" hidden>Try again</button>
+        <button id="showFullReport" type="button" hidden>See full detailed report</button>
       </section>
       <section class="review-card">
         <h2>Similar listings</h2>
         <p id="similarListingsMessage"></p>
         <ul id="similarListingsLinks"></ul>
+      </section>
+      <section id="chatCard" class="review-card" hidden>
+        <h2>💬 Ask about this car</h2>
+        <p>Have a question about this listing or your report? Ask here.</p>
+        <div id="chatSuggestions" class="panel-actions">
+          <button type="button">Is this a good price?</button>
+          <button type="button">What should I ask the seller?</button>
+          <button type="button">What should my mechanic check?</button>
+        </div>
+        <div id="chatMessages" class="chat-messages" role="log" aria-live="polite" hidden></div>
+        <form id="chatForm" class="chat-form">
+          <input id="chatInput" maxlength="500" placeholder="Type a question…" aria-label="Your question" autocomplete="off">
+          <button id="chatSend" class="confirm-action" type="submit">Send</button>
+        </form>
+        <p id="chatStatus" class="chat-note" role="status"></p>
+        <p class="chat-note">Answers are based on this listing. Always have a mechanic inspect the car.</p>
       </section>
     </div>
 
@@ -352,6 +363,7 @@
     <script src="saved-reports.js"></script>
     <script src="right-click-panel.js"></script>
     <script src="quick-report.js"></script>
+    <script src="chat.js"></script>
     <script src="panel.js"></script>
   </body>
 </html>

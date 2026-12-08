@@ -117,6 +117,30 @@ async function buildClarityReport(request, vehicle, observations) {
     sentences.push("Have " + listWords(serious) + " checked first.");
   }
 
+  // Repair estimates are optional: if they fail, the rest of the report still shows.
+  const repair = await currentRepairResult();
+  if (activeReport !== request) return;
+  const estimates = repair?.estimates;
+  if (estimates === null) {
+    sentences.push("We couldn’t estimate repair costs right now.");
+    retryReport.hidden = false;
+  } else if (estimates?.length) {
+    const priced = estimates.filter((estimate) => estimate.lowUsd != null && estimate.highUsd != null);
+    const unpriced = estimates.length - priced.length;
+    if (priced.length) {
+      const low = priced.reduce((sum, estimate) => sum + estimate.lowUsd, 0);
+      const high = priced.reduce((sum, estimate) => sum + estimate.highUsd, 0);
+      sentences.push("Possible repairs could add " + formatUsd(low) + "–" + formatUsd(high) + (price === null
+        ? "."
+        : ", making the total cost about " + formatUsd(price + low) + "–" + formatUsd(price + high) + "."));
+    }
+    if (unpriced) {
+      sentences.push("A mechanic needs to price " + (priced.length
+        ? unpriced + (unpriced === 1 ? " other item." : " other items.")
+        : unpriced === 1 ? "the possible repair." : "the possible repairs."));
+    }
+  }
+
   sentences.push("Get an independent inspection before buying.");
   clarityReportText.textContent = sentences.join(" ");
   if (typeof setSaveableReport === "function") {

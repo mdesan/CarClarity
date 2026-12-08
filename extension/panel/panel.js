@@ -33,6 +33,22 @@ retryReport.addEventListener("click", () => {
   resetClarityReport();
   showListingJson(activeListing, true, true);
 });
+const reportChoice = document.getElementById("reportChoice");
+const showFullReport = document.getElementById("showFullReport");
+function chooseFullReport() {
+  if (!activeListing) return;
+  const saved = getConfirmations(activeListing);
+  if (!saved.vehicle) return;
+  saved.view = "full";
+  confirmedByTab.set(activeListing.tabId, saved);
+  // Coming from the quick summary keeps the report that was already built.
+  showListingJson(activeListing, Boolean(saved.quickReport));
+}
+document.getElementById("fullReportButton").addEventListener("click", chooseFullReport);
+showFullReport.addEventListener("click", () => {
+  chooseFullReport();
+  vehicleForm.scrollIntoView({ behavior: "instant", block: "start" });
+});
 const clarityVehicleStatus = document.getElementById("clarityVehicleStatus");
 const clarityIssuesStatus = document.getElementById("clarityIssuesStatus");
 const issueReview = setupIssueReview(
@@ -49,6 +65,8 @@ function getConfirmations(listing) {
 function saveConfirmation(section, value) {
   const saved = getConfirmations(activeListing);
   saved.quickReport = false;
+  // A new or edited vehicle asks again which report to show.
+  if (section === "vehicle") delete saved.view;
   saved[section] = value;
   confirmedByTab.set(activeListing.tabId, saved);
   showListingJson(activeListing);
@@ -56,16 +74,24 @@ function saveConfirmation(section, value) {
 
 function showListingJson(listing, generate = false, retry = false) {
   const generation = ++reportGeneration;
+  const { vehicle: confirmed, post, userIssues = [], quickReport, view } = getConfirmations(listing);
+  const brief = Boolean(confirmed && view === "brief");
+  // The quick summary is the whole view, so it always shows the finished report.
+  if (brief) generate = true;
   resetClarityReport();
   if (!generate) clarityChecklist.hidden = false;
   const output = { ...listing };
-  const { vehicle: confirmed, post, userIssues = [], quickReport, quickReportFromContext } = getConfirmations(listing);
-  quickReportButton.parentElement.hidden = Boolean(
-    confirmed || quickReportFromContext
-  );
-  document.getElementById("quickReportWarning").hidden = !quickReport;
-  // The report sections are built from the confirmed vehicle, so they wait for confirmation.
-  reportSections.hidden = !confirmed;
+  // After confirming, the buyer picks the full report or the quick summary.
+  reportChoice.hidden = !confirmed || Boolean(view);
+  document.getElementById("quickReportWarning").hidden = !(quickReport && confirmed?.autoDetected);
+  // The report sections are built from the confirmed vehicle, so they wait for confirmation and a choice.
+  reportSections.hidden = !confirmed || !view;
+  reportSections.classList.toggle("brief-report", brief);
+  // Shown once the summary finishes, so it doesn't look like a button that starts the report.
+  showFullReport.hidden = true;
+  // The chat answers from the finished report, so it waits for it too.
+  resetChat();
+  if (confirmed) setVehicleDetailsQuickMode(brief);
   reportPending.hidden = Boolean(confirmed);
   const issuesConfirmed = Boolean(post?.issuesVerified);
   clarityVehicleStatus.textContent = confirmed?.autoDetected ? "(Automatic)" : confirmed ? "✓" : "(Pending)";
@@ -123,7 +149,11 @@ function showListingJson(listing, generate = false, retry = false) {
     if (reportReady && generate) {
       Promise.all([dealLookup, redFlagLookup]).then(([priceData, redFlags]) => {
         if (activeListing === listing && generation === reportGeneration && clarityChecklist.hidden) {
-          showClarityReport(output, userIssues, priceData, redFlags);
+          showClarityReport(output, userIssues, priceData, redFlags).then(() => {
+            if (activeListing !== listing || generation !== reportGeneration) return;
+            if (brief) showFullReport.hidden = false;
+            showChat(output, getConfirmations(listing));
+          });
         }
       });
     }
@@ -280,6 +310,7 @@ async function showListing(regenerateSaved = false, expectedSavedReport = null) 
   resetListingIssues();
   resetRepairCosts();
   resetClarityReport();
+  resetChat();
   quickReportActions.hidden = true;
   resetListingRedFlags();
   document.getElementById("quickReportWarning").hidden = true;
