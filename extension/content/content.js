@@ -178,10 +178,29 @@ function readCraigslistListing(tabId, page = document, listingUrl = location.hre
   if (!postId) postId = url.pathname.match(/\/(\d+)\.html$/)?.[1] ?? null;
   if (postId) details.push("Post ID: " + postId);
 
+  const photo = page.querySelector('meta[property="og:image"]')?.getAttribute("content") ||
+    page.querySelector("#thumbs a")?.getAttribute("href") ||
+    page.querySelector(".gallery .slide img")?.getAttribute("src");
+  let thumbnailUrl = null;
+  try {
+    const imageUrl = new URL(photo || "", url);
+    if (imageUrl.protocol === "https:" && imageUrl.hostname === "images.craigslist.org" &&
+        !imageUrl.username && !imageUrl.password) thumbnailUrl = imageUrl.href;
+  } catch {}
+
+  // Only contacts already included in the post are read. No Reply request is made.
+  const contactEmail = page.querySelector('#postingbody a[href^="mailto:"]')?.getAttribute("href")?.slice(7).split("?")[0];
+  const contactPhone = page.querySelector('#postingbody a[href^="tel:"]')?.getAttribute("href")?.slice(4);
+  const email = (contactEmail || description).match(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i)?.[0] || null;
+  // Separators avoid mistaking a price, mileage, VIN, or post ID for a phone number.
+  const phone = contactPhone || description.match(/(?<!\d)(?:\+?1[ .-]?)?(?:\(\d{3}\)\s*|\d{3}[ .-])\d{3}[ .-]\d{4}(?!\d)/)?.[0] || null;
+
   const listingData = {
     tabId,
     listingUrl,
     postId,
+    thumbnailUrl,
+    sellerContact: { email, phone },
     sourceSite: "Craigslist",
     vehicleTitle: null,
     postTitle: title || "",

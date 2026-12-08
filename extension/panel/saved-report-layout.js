@@ -90,15 +90,7 @@ function renderSavedReportCards(report, container, prefix = "saved-") {
   }
   const vehicleCard = container.querySelector(".snapshot-vehicleForm");
   if (vehicleCard) {
-    let link = vehicleCard.querySelector(".snapshot-previewLink");
-    if (!link) {
-      const line = savedText(vehicleCard, "p", "");
-      line.className = "vehicle-listing-link";
-      savedLink(line, "Open original listing", report.vehicle.listingUrl);
-    } else {
-      link.href = savedReportUrl(report.vehicle.listingUrl);
-      link.hidden = !savedReportUrl(report.vehicle.listingUrl);
-    }
+    for (const link of vehicleCard.querySelectorAll(".vehicle-listing-link, .snapshot-previewLink")) link.remove();
   }
   appendSavedDebug(report, container);
 }

@@ -459,6 +459,7 @@ test("red-flag lookup returns the final price flags and discards an old listing"
 function reportContext() {
   const ctx = redFlagContext();
   ctx.currentSellerConcerns = async () => [];
+  ctx.currentRepairResult = async () => null;
   vm.runInContext(fs.readFileSync(path.join(root, "extension/panel/clarity-report.js"), "utf8"), ctx);
   return ctx;
 }

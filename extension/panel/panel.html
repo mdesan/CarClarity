@@ -35,9 +35,13 @@
     <section id="savedReportsPanel" class="review-card" hidden>
       <div class="review-card-header">
         <h2 id="savedReportsTitle">Saved reports</h2>
+        <button id="startSavedComparison" type="button" aria-label="Compare reports" title="Compare reports">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16m-4-4 4 4-4 4M20 17H4m4-4-4 4 4 4"></path>
+          </svg>
+        </button>
       </div>
       <div id="savedReportsLibrary">
-        <button id="startSavedComparison" type="button">Compare reports</button>
         <p id="savedReportsStatus" role="status"></p>
         <ul id="savedReportsList" class="issue-cards"></ul>
         <div id="savedComparisonActions" class="panel-actions" hidden>
@@ -155,7 +159,7 @@
         <p id="vinRecallCheck"></p>
       </section>
       <section class="review-card">
-        <h2>📝 Repair costs</h2>
+        <h2>🔧 Repair costs</h2>
         <p id="repairCostsHint" hidden>Add anything you noticed, then click Confirm issues to see repair estimates.</p>
         <section id="sellerIssues" hidden>
           <h3>Your observations</h3>

@@ -126,6 +126,7 @@ function sameSavedListing(report, target) {
 }
 
 function updateBookmark() {
+  bookmarkReport.hidden = savedView === "list" || savedView === "compare";
   const target = bookmarkTarget();
   const saved = target && savedReportItems.find((report) => sameSavedListing(report, target));
   bookmarkReport.classList.toggle("is-saved", Boolean(saved));
@@ -365,7 +366,7 @@ function renderSavedReports() {
   const ids = new Set(savedReportItems.map((report) => report.id));
   for (const id of comparedReportIds) if (!ids.has(id)) comparedReportIds.delete(id);
   savedStatus.textContent = savedReportItems.length ? selectingReports ? "Select two reports: " + comparedReportIds.size + " of 2 selected." : "" : "No saved reports yet. Generate a report, then click the bookmark to save it.";
-  document.getElementById("startSavedComparison").hidden = selectingReports;
+  document.getElementById("startSavedComparison").hidden = savedView !== "list" || selectingReports;
   document.getElementById("startSavedComparison").disabled = savedReportItems.length < 2;
   document.getElementById("savedComparisonActions").hidden = !selectingReports;
   document.getElementById("compareSelectedReports").disabled = comparedReportIds.size !== 2;
@@ -392,9 +393,25 @@ function renderSavedReports() {
     const timestamp = savedText(row, "time", "Saved " + savedDate(report.savedAt));
     timestamp.dateTime = report.savedAt;
     timestamp.className = "saved-timestamp";
+    const thumbnail = savedReportUrl(report.vehicle.thumbnailUrl);
+    if (thumbnail && new URL(thumbnail).protocol === "https:" && new URL(thumbnail).hostname === "images.craigslist.org") {
+      const image = document.createElement("img");
+      image.className = "saved-report-thumbnail";
+      image.alt = "";
+      image.width = 76;
+      image.height = 76;
+      image.loading = "lazy";
+      image.referrerPolicy = "no-referrer";
+      image.addEventListener("error", () => {
+        image.remove();
+        row.classList.remove("has-thumbnail");
+      }, { once: true });
+      row.classList.add("has-thumbnail");
+      image.src = thumbnail;
+      row.append(image);
+    }
     const actions = savedText(row, "div", "");
     actions.className = "panel-actions saved-report-actions";
-    savedLink(actions, "Open listing", report.vehicle.listingUrl);
     const remove = savedButton(actions, "", () => editSavedReport("delete", { id: report.id }));
     remove.className = "remove-saved-report";
     remove.setAttribute("aria-label", "Delete " + savedCarName(report));
@@ -484,7 +501,7 @@ function renderSavedReportViewer() {
   const report = viewedReport;
   savedViewer.hidden = savedView !== "report" || !report;
   if (!report) return;
-  const metadata = "Saved " + savedDate(report.savedAt) + " · " + savedSource(report) + ". Information may have changed since this snapshot.";
+  const metadata = "Saved " + savedDate(report.savedAt) + " · " + savedSource(report) + ". Listing details may have changed since this report was saved.";
   if (report === renderedSavedReport) {
     savedViewer.querySelector(".saved-report-metadata").textContent = metadata;
     return;
@@ -493,12 +510,29 @@ function renderSavedReportViewer() {
   renderedSavedReport = report;
   savedText(savedViewer, "h3", savedCarName(report));
   savedText(savedViewer, "p", metadata).className = "saved-report-metadata";
+  const contact = report.vehicle.sellerContact;
+  const email = typeof contact?.email === "string" && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(contact.email) ? contact.email : null;
+  const phone = typeof contact?.phone === "string" ? contact.phone.replace(/\D/g, "") : "";
+  if (email || /^(?:1)?\d{10}$/.test(phone)) {
+    const line = savedText(savedViewer, "p", "Seller contact: ");
+    line.className = "saved-report-contact";
+    function contactLink(label, href) {
+      const link = savedText(line, "a", label);
+      link.href = href;
+    }
+    if (email) contactLink(email, "mailto:" + encodeURIComponent(email));
+    if (/^(?:1)?\d{10}$/.test(phone)) {
+      if (email) line.append(" · ");
+      contactLink(contact.phone, "tel:" + phone);
+    }
+  }
   if (report.vehicle.quickReport && !report.vehicle.userVerified) savedText(savedViewer, "p", "1-Click report: vehicle details were selected automatically.");
   const actions = savedText(savedViewer, "div", "");
   actions.className = "panel-actions saved-report-actions saved-report-controls";
   const regenerate = savedButton(actions, "Regenerate report", () => regenerateSavedReport(report));
   regenerate.className = "saved-report-regenerate";
   regenerate.disabled = true;
+  savedLink(actions, "Open listing", report.vehicle.listingUrl);
   const cards = savedText(savedViewer, "div", "");
   renderSavedReportCards(report, cards);
 }

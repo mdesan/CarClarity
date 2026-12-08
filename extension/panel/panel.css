@@ -13,7 +13,7 @@ body {
   border: 1px solid var(--panel-border);
   border-radius: 10px;
   background: var(--panel-surface);
-  box-shadow: 0 0 14px -4px color-mix(in srgb, #6366f1 45%, transparent);
+  box-shadow: 0 0 8px -4px var(--panel-glow);
 }
 
 .listing-panel {
@@ -22,6 +22,9 @@ body {
   --panel-border: color-mix(in srgb, CanvasText 26%, transparent);
   --panel-control-border: color-mix(in srgb, CanvasText 32%, transparent);
   --panel-muted: light-dark(#60606b, #b0b0ba);
+  --panel-glow: light-dark(#6b82ab66, #a7bce147);
+  --panel-warning: light-dark(#e5ab26, #f5be1e);
+  --panel-warning-text: light-dark(#805400, #f5cf62);
   --panel-hover: color-mix(in srgb, CanvasText 10%, var(--panel-surface));
   margin: 0;
   min-height: 100vh;
@@ -31,33 +34,25 @@ body {
   color-scheme: light dark;
   background-color: var(--panel-background);
   background-image:
-    radial-gradient(circle at 12% 8%, color-mix(in srgb, #6366f1 22%, transparent), transparent 46%),
-    radial-gradient(circle at 90% 18%, color-mix(in srgb, #22d3ee 16%, transparent), transparent 50%),
+    radial-gradient(circle at 12% 8%, color-mix(in srgb, #94a3b8 8%, transparent), transparent 46%),
+    radial-gradient(circle at 90% 18%, color-mix(in srgb, #94a3b8 6%, transparent), transparent 50%),
     linear-gradient(180deg, color-mix(in srgb, Canvas 92%, #090d16 8%), color-mix(in srgb, Canvas 86%, #111827 14%));
   color: CanvasText;
-  box-shadow:
-    inset 0 0 24px -6px color-mix(in srgb, #818cf8 55%, transparent),
-    inset 0 0 42px -12px color-mix(in srgb, #22d3ee 35%, transparent);
+  box-shadow: inset 0 0 18px -3px var(--panel-glow);
   transition: box-shadow 0.25s ease;
 }
 
 .listing-panel:has(#previewTimer:not([hidden])) {
-  box-shadow:
-    inset 0 0 28px -4px color-mix(in srgb, #818cf8 75%, transparent),
-    inset 0 0 52px -8px color-mix(in srgb, #22d3ee 55%, transparent);
-  animation: panelEdgeGlow 2.2s ease-in-out infinite;
+  box-shadow: inset 0 0 24px -2px var(--panel-glow);
+  animation: panelEdgeGlow 3s ease-in-out infinite;
 }
 
 @keyframes panelEdgeGlow {
   0%, 100% {
-    box-shadow:
-      inset 0 0 24px -6px color-mix(in srgb, #818cf8 55%, transparent),
-      inset 0 0 42px -12px color-mix(in srgb, #22d3ee 35%, transparent);
+    box-shadow: inset 0 0 18px -3px var(--panel-glow);
   }
   50% {
-    box-shadow:
-      inset 0 0 32px -2px color-mix(in srgb, #818cf8 82%, transparent),
-      inset 0 0 58px -6px color-mix(in srgb, #22d3ee 62%, transparent);
+    box-shadow: inset 0 0 24px -2px var(--panel-glow);
   }
 }
 
@@ -136,7 +131,9 @@ body {
   cursor: pointer;
 }
 
-#savedReportsHome[hidden] {
+#savedReportsHome[hidden],
+#bookmarkReport[hidden],
+.review-card #startSavedComparison[hidden] {
   display: none;
 }
 
@@ -157,7 +154,24 @@ body {
 }
 
 #bookmarkReport.is-saved {
-  background: light-dark(#333, transparent);
+  background: light-dark(#71717a, #ffffff08);
+}
+
+.review-card #startSavedComparison {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin: 0 0 0 auto;
+  padding: 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--panel-muted);
+}
+
+.saved-report-contact {
+  margin: 8px 0 14px;
+  font-size: 0.9rem;
 }
 
 #bookmarkReport:disabled {
@@ -202,6 +216,97 @@ body {
 
 .saved-report-title:hover {
   text-decoration: underline;
+}
+
+#savedReportsList {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+#savedReportsList > .issue-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 30px;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel-background);
+}
+
+#savedReportsList > .issue-card:hover,
+#savedReportsList > .issue-card:focus-within,
+#savedReportsList > .issue-card:has(input:checked) {
+  border-color: var(--panel-control-border);
+}
+
+#savedReportsList .saved-report-heading {
+  grid-column: 1;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+#savedReportsList .saved-report-title {
+  background: transparent;
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+#savedReportsList .saved-report-choice {
+  margin: 3px 0 0;
+}
+
+#savedReportsList > li > p {
+  grid-column: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+#savedReportsList .saved-timestamp {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--panel-border);
+  font-size: 0.8rem;
+}
+
+#savedReportsList .saved-report-actions {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: start;
+  margin: 0;
+}
+
+#savedReportsList .remove-saved-report {
+  background: transparent;
+  color: var(--panel-muted);
+}
+
+#savedReportsList > .has-thumbnail {
+  grid-template-columns: minmax(0, 1fr) 76px;
+}
+
+.saved-report-thumbnail {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--panel-surface);
+}
+
+#savedReportsList .has-thumbnail .saved-timestamp {
+  grid-row: 3;
+  padding-right: 34px;
+}
+
+#savedReportsList .has-thumbnail .saved-report-actions {
+  grid-row: 3;
+  align-self: end;
+  justify-self: end;
 }
 
 #savedReportsPanel h2,
@@ -316,7 +421,7 @@ body {
   border: 1px solid var(--panel-border);
   border-radius: 10px;
   background: color-mix(in srgb, Canvas 92%, #1e293b 8%);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 14px -4px color-mix(in srgb, #818cf8 45%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 8px -4px var(--panel-glow);
 }
 
 .settings-menu p {
@@ -331,7 +436,7 @@ body {
   border: 1px solid var(--panel-border);
   border-radius: 12px;
   background: var(--panel-surface);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16), 0 0 12px -6px color-mix(in srgb, #818cf8 35%, transparent);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16), 0 0 12px -3px var(--panel-glow);
   transform: scale(1.005);
   transform-origin: center;
   transition: transform 0.2s ease, margin 0.2s ease, padding 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -347,8 +452,8 @@ body {
   position: relative;
   z-index: 2;
   transform: scale(1.035);
-  border-color: color-mix(in srgb, #818cf8 55%, CanvasText 20%);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), 0 0 18px -4px color-mix(in srgb, #818cf8 50%, transparent);
+  border-color: var(--panel-control-border);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22), 0 0 0 1px var(--panel-glow), 0 0 10px var(--panel-glow);
 }
 
 .review-card:has(+ .review-card.review-card-minimized:hover),
@@ -453,7 +558,7 @@ body {
 }
 
 #clarityChecklist strong:not(.confirmation-complete) {
-  color: light-dark(#775600, #f5cf62);
+  color: var(--panel-warning-text);
 }
 
 .caution-tooltip {
@@ -484,8 +589,17 @@ body {
   padding: 2px 4px;
   border: 0;
   background: transparent;
-  color: light-dark(#775600, #f5cf62);
+  color: var(--panel-warning-text);
   cursor: help;
+}
+
+.caution-icon svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.caution-icon svg > path:first-child {
+  fill: light-dark(#ffd366, #3b331d);
 }
 
 .caution-tooltip [role="tooltip"] {
@@ -635,7 +749,7 @@ body {
 
 .deal-arc-below { stroke: #80868b; stroke-dasharray: 10 90; }
 .deal-arc-good { stroke: #30834b; stroke-dasharray: 35 65; stroke-dashoffset: -10; }
-.deal-arc-fair { stroke: #bd891f; stroke-dasharray: 30 70; stroke-dashoffset: -45; }
+.deal-arc-fair { stroke: light-dark(#e5ab26, #bd891f); stroke-dasharray: 30 70; stroke-dashoffset: -45; }
 .deal-arc-high { stroke: #c34848; stroke-dasharray: 25 75; stroke-dashoffset: -75; }
 
 :is(#dealNeedle, .snapshot-dealNeedle) {
@@ -774,7 +888,7 @@ body {
   background: CanvasText;
   color: Canvas;
   border-color: CanvasText;
-  box-shadow: 0 0 12px -2px color-mix(in srgb, #818cf8 60%, transparent);
+  box-shadow: 0 0 8px -2px var(--panel-glow);
 }
 
 .review-card button.confirm-action:not(:disabled):hover {
@@ -868,7 +982,7 @@ body {
 }
 
 .issue-card[data-severity="check"] {
-  border-left-color: light-dark(#9a6700, #f5be1e);
+  border-left-color: var(--panel-warning);
 }
 
 .issue-card[data-severity="good"] {
@@ -924,8 +1038,8 @@ details {
 
 #previewSpinner[data-state="waiting"] {
   border: 2px solid transparent;
-  border-top-color: #f5be1e;
-  border-right-color: #f5be1e;
+  border-top-color: var(--panel-warning);
+  border-right-color: var(--panel-warning);
 }
 
 @media (prefers-reduced-motion: no-preference) {
